@@ -14,6 +14,7 @@ const router = createRouter({
         { path: '', component: () => import('../views/home/Home.vue') },
         { path: 'article/:id', component: () => import('../views/article/ArticleDetail.vue') },
         { path: 'categories', component: () => import('../views/Categories.vue') },
+        { path: 'categories/:id', component: () => import('../views/CategoryArticles.vue') },
         { path: 'archives', component: () => import('../views/Archives.vue') },
         { path: 'about', component: () => import('../views/About.vue') },
         { path: 'friends', component: () => import('../views/Friends.vue') },

@@ -24,9 +24,8 @@
       <div class="flex items-center gap-3">
         <h1 class="text-xl font-bold text-gray-800 dark:text-gray-100">{{ isEdit ? '编辑文章' : '新建文章' }}</h1>
         <router-link
-          v-if="isEdit || savedArticleId"
-          :to="`/article/${savedArticleId || $route.params.id}`"
-          target="_blank"
+          v-if="previewArticleId"
+          :to="{ path: `/article/${previewArticleId}`, query: { preview: '1' } }"
           class="text-xs text-primary hover:underline flex items-center gap-1 font-medium bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800/50 transition"
           title="查看前台文章详情"
         >
@@ -564,11 +563,30 @@ const isEdit = computed(() => !!route.params.id)
 const routeId = computed(() => (Array.isArray(route.params.id) ? route.params.id[0] : (route.params.id || '')))
 const savedArticleId = ref<string | number>(routeId.value)
 
+function parseArticleId(payload: unknown): number | null {
+  if (typeof payload === 'number' && Number.isInteger(payload) && payload > 0) return payload
+  if (typeof payload === 'string' && payload.trim()) {
+    const num = Number(payload)
+    if (Number.isInteger(num) && num > 0) return num
+  }
+  if (payload && typeof payload === 'object') {
+    const obj = payload as Record<string, unknown>
+    return parseArticleId(obj.id) ?? parseArticleId(obj.articleId) ?? parseArticleId(obj.data)
+  }
+  return null
+}
+
+const previewArticleId = computed<number | null>(() => {
+  return parseArticleId(routeId.value) ?? parseArticleId(savedArticleId.value)
+})
+
 watch(
   () => route.params.id,
-  (newId) => {
-    if (newId) {
-      savedArticleId.value = Array.isArray(newId) ? newId[0] : newId
+  (newId, oldId) => {
+    const normalized = Array.isArray(newId) ? newId[0] : (newId || '')
+    savedArticleId.value = normalized
+    if (normalized && newId !== oldId) {
+      fetchData()
     }
   }
 )
@@ -1484,17 +1502,7 @@ async function handleSubmit() {
       ElMessage.success('创建成功')
 
       // 安全解析新建文章后的真实主键 ID（兼容数字、{ id: 123 }、{ articleId: 123 } 等格式）
-      let createdId: number | undefined
-      const anyRes = res as any
-      if (typeof anyRes === 'number') {
-        createdId = anyRes
-      } else if (anyRes && typeof anyRes === 'object') {
-        createdId = anyRes.id ?? anyRes.articleId ?? anyRes.data
-      }
-      if (!createdId) {
-        const parsed = Number(anyRes)
-        if (!isNaN(parsed) && parsed > 0) createdId = parsed
-      }
+      const createdId = parseArticleId(res) ?? undefined
       if (createdId) {
         savedArticleId.value = createdId
       }

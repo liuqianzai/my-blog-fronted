@@ -2,6 +2,12 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { isTokenExpired, clearAuthStorage } from './token'
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    silent?: boolean
+  }
+}
+
 const request = axios.create({
   baseURL: '/api',
   timeout: 15000,
@@ -35,12 +41,15 @@ request.interceptors.response.use(
         }
         return Promise.reject(new Error(message || '登录已过期'))
       }
-      ElMessage.error(message || '请求失败')
+      if (!res.config?.silent) {
+        ElMessage.error(message || '请求失败')
+      }
       return Promise.reject(new Error(message))
     }
     return data
   },
   (err) => {
+    const isSilent = !!err?.config?.silent
     if (err.response) {
       const { status } = err.response
       switch (status) {
@@ -48,7 +57,7 @@ request.interceptors.response.use(
           const hadToken = !!localStorage.getItem('token')
           localStorage.removeItem('token')
           localStorage.removeItem('user')
-          if (hadToken) {
+          if (hadToken && !isSilent) {
             ElMessage.error('登录已过期，请重新登录')
           }
           if (window.location.pathname.startsWith('/admin')) {
@@ -57,18 +66,18 @@ request.interceptors.response.use(
           break
         }
         case 403:
-          ElMessage.error('没有权限访问')
+          if (!isSilent) ElMessage.error('没有权限访问')
           break
         case 404:
-          ElMessage.error('请求的资源不存在')
+          if (!isSilent) ElMessage.error('请求的资源不存在')
           break
         case 500:
-          ElMessage.error('服务器内部错误')
+          if (!isSilent) ElMessage.error('服务器内部错误')
           break
         default:
-          ElMessage.error(`请求失败：${status}`)
+          if (!isSilent) ElMessage.error(`请求失败：${status}`)
       }
-    } else {
+    } else if (!isSilent) {
       ElMessage.error('网络连接失败，请检查网络')
     }
     return Promise.reject(err)

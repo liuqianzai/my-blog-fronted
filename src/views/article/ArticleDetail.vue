@@ -18,6 +18,12 @@
             <span>{{ article.createTime?.slice(0, 10) }}</span>
             <span>{{ article.viewCount }} 阅读</span>
             <span v-if="article.category" class="font-medium text-primary">{{ article.category.name }}</span>
+            <span
+              v-if="article.status === false"
+              class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+            >
+              草稿预览
+            </span>
           </div>
           <div class="flex flex-wrap gap-2 mt-4" v-if="article.tags?.length">
             <span
@@ -239,7 +245,7 @@
       <div class="flex items-center justify-center gap-3 pt-2">
         <button
           type="button"
-          @click="fetchArticle"
+          @click="fetchArticle(false)"
           class="px-4 py-1.5 rounded-lg text-xs bg-primary text-white font-medium hover:bg-primary/90 transition shadow-sm"
         >
           重新加载
@@ -381,45 +387,112 @@ function copyAttachmentUrl(url: string) {
   }
 }
 
-async function fetchArticle() {
-  const rawId = route.params.id
+let fetchSeq = 0
+let lastFetchedAt = 0
+
+function isValidArticleData(data: unknown): data is ArticleItem {
+  return Boolean(data && typeof data === 'object' && 'id' in (data as Record<string, unknown>) && (data as any).id)
+}
+
+function hasValidAdminToken(): boolean {
+  const token = localStorage.getItem('token')
+  return Boolean(token && !isTokenExpired(token))
+}
+
+async function fetchArticle(isSilentRefresh = false) {
+  const rawId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id
   const id = Number(rawId)
-  if (!id || isNaN(id)) {
+  if (!Number.isInteger(id) || id <= 0) {
     loading.value = false
     loadError.value = '文章链接或参数无效'
     return
   }
 
-  loading.value = true
-  loadError.value = ''
+  const seq = ++fetchSeq
+
+  // 仅在无已加载正文时显示全屏加载态，避免后台静默刷新触发页面闪烁或状态踩踏
+  if (!isSilentRefresh || !article.value) {
+    loading.value = true
+    loadError.value = ''
+  }
+
+  const isAdmin = hasValidAdminToken()
+  const preferAdminPreview = route.query.preview === '1' && isAdmin
 
   try {
-    // 优先调用前台公开文章详情接口
-    article.value = await getArticleDetail(id)
-  } catch (err: any) {
-    console.warn(`[ArticleDetail] 前台获取文章 ${id} 失败，尝试管理员预览通道:`, err)
-    // 降级策略：若前台公开接口获取失败且当前本地已登录，尝试调用后台管理接口进行实时预览
-    const token = localStorage.getItem('token')
-    if (token && !isTokenExpired(token)) {
+    let result: ArticleItem | null = null
+    let primaryErr: any = null
+
+    if (preferAdminPreview) {
+      // 从后台编辑页进入预览时，优先走管理员详情接口（可无障碍预览草稿与最新修改）
       try {
-        article.value = await getAdminArticleDetail(id)
-        loadError.value = ''
-        return
-      } catch (adminErr) {
-        console.error(`[ArticleDetail] 管理员通道获取文章 ${id} 失败:`, adminErr)
+        const adminData = await getAdminArticleDetail(id, true)
+        if (isValidArticleData(adminData)) {
+          result = adminData
+        }
+      } catch (err) {
+        primaryErr = err
+      }
+
+      if (!result) {
+        try {
+          const publicData = await getArticleDetail(id, true)
+          if (isValidArticleData(publicData)) {
+            result = publicData
+          }
+        } catch (err) {
+          primaryErr = primaryErr || err
+        }
+      }
+    } else {
+      // 常规前台访问：优先公开接口；若公开接口返回空或失败且本地已登录管理员，无缝降级到管理员通道
+      try {
+        const publicData = await getArticleDetail(id, isAdmin || isSilentRefresh)
+        if (isValidArticleData(publicData)) {
+          result = publicData
+        }
+      } catch (err) {
+        primaryErr = err
+      }
+
+      if (!result && isAdmin) {
+        try {
+          const adminData = await getAdminArticleDetail(id, true)
+          if (isValidArticleData(adminData)) {
+            result = adminData
+          }
+        } catch (adminErr) {
+          primaryErr = primaryErr || adminErr
+        }
       }
     }
-    loadError.value = err?.message || '未找到该文章或文章暂未公开发布'
+
+    if (seq !== fetchSeq) return
+
+    if (result) {
+      article.value = result
+      loadError.value = ''
+      lastFetchedAt = Date.now()
+    } else if (!article.value) {
+      loadError.value = primaryErr?.message || '未找到该文章或文章暂未公开发布'
+    }
   } finally {
-    loading.value = false
+    if (seq === fetchSeq) {
+      loading.value = false
+    }
   }
 }
 
 async function fetchComments() {
-  const id = Number(route.params.id)
-  if (!id) return
-  const res = await getComments({ articleId: id })
-  comments.value = res.records
+  const rawId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id
+  const id = Number(rawId)
+  if (!Number.isInteger(id) || id <= 0) return
+  try {
+    const res = await getComments({ articleId: id })
+    comments.value = res?.records || []
+  } catch {
+    comments.value = []
+  }
 }
 
 async function submitCommentForm() {
@@ -450,16 +523,19 @@ function updateReadProgress() {
   }
 }
 
-// 当浏览器标签页切回前台（例如在后台标签页二次编辑后切回）时，自动拉取最新正文和目录
+// 当浏览器标签页切回前台（例如在后台标签页二次编辑后切回）时，节流静默拉取最新正文和目录
 function handleVisibilityChange() {
-  if (document.visibilityState === 'visible') {
-    fetchArticle()
+  if (document.visibilityState === 'visible' && Date.now() - lastFetchedAt > 3000) {
+    fetchArticle(true)
   }
 }
 
 watch(() => route.params.id, () => {
   if (readingTimer) clearTimeout(readingTimer)
-  fetchArticle()
+  article.value = null
+  catalogList.value = []
+  loadError.value = ''
+  fetchArticle(false)
   fetchComments()
   // 切换新文章后重新开始 30 秒停留计时
   readingTimer = setTimeout(() => {
@@ -469,11 +545,10 @@ watch(() => route.params.id, () => {
 
 onMounted(() => {
   scrollElement.value = document.documentElement
-  fetchArticle()
+  fetchArticle(false)
   fetchComments()
   window.addEventListener('scroll', updateReadProgress, { passive: true })
-  window.addEventListener('visibilitychange', handleVisibilityChange)
-  window.addEventListener('focus', fetchArticle)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 
   // 访客在当前文章详情页停留满 30 秒触发深度阅读感知
   readingTimer = setTimeout(() => {
@@ -484,8 +559,7 @@ onMounted(() => {
 onUnmounted(() => {
   if (readingTimer) clearTimeout(readingTimer)
   window.removeEventListener('scroll', updateReadProgress)
-  window.removeEventListener('visibilitychange', handleVisibilityChange)
-  window.removeEventListener('focus', fetchArticle)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 

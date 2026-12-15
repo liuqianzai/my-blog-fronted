@@ -34,14 +34,14 @@ export interface ArticleQuery {
 export const getArticles = (params?: ArticleQuery) =>
   request.get<any, PageResult<ArticleItem>>('/articles', { params })
 
-export const getArticleDetail = (id: number) =>
-  request.get<any, ArticleItem>(`/articles/${id}`, { params: { _t: Date.now() } })
+export const getArticleDetail = (id: number, silent = false) =>
+  request.get<any, ArticleItem>(`/articles/${id}`, { params: { _t: Date.now() }, silent })
 
 export const getAdminArticles = (params?: ArticleQuery & { status?: boolean }) =>
   request.get<any, PageResult<ArticleItem>>('/admin/articles', { params })
 
-export const getAdminArticleDetail = (id: number) =>
-  request.get<any, ArticleItem>(`/admin/articles/${id}`)
+export const getAdminArticleDetail = (id: number, silent = false) =>
+  request.get<any, ArticleItem>(`/admin/articles/${id}`, { params: { _t: Date.now() }, silent })
 
 export const createArticle = (data: any) =>
   request.post<any, { id: number }>('/admin/articles', data)

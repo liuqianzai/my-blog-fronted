@@ -194,7 +194,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { getArticles } from '../../api/article'
@@ -222,9 +222,16 @@ const tags = ref<Tag[]>([])
 const archives = ref<Archive[]>([])
 const socialLinks = ref<SocialLink[]>([])
 const loading = ref(false)
+function parsePositiveInt(raw: unknown): number | undefined {
+  const val = Array.isArray(raw) ? raw[0] : raw
+  if (val === undefined || val === null || val === '') return undefined
+  const num = Number(val)
+  return Number.isInteger(num) && num > 0 ? num : undefined
+}
+
 const keyword = ref((route.query.keyword as string) || '')
-const selectedCategoryId = ref<number | undefined>(undefined)
-const selectedTagId = ref<number | undefined>(undefined)
+const selectedCategoryId = ref<number | undefined>(parsePositiveInt(route.query.categoryId))
+const selectedTagId = ref<number | undefined>(parsePositiveInt(route.query.tagId))
 const page = ref(1)
 const size = ref(10)
 const total = ref(0)
@@ -331,29 +338,60 @@ async function fetchArchives() {
   } catch { /* ignore */ }
 }
 
+function syncRouteQuery() {
+  const query: Record<string, string> = {}
+  if (keyword.value) query.keyword = keyword.value
+  if (selectedCategoryId.value) query.categoryId = String(selectedCategoryId.value)
+  if (selectedTagId.value) query.tagId = String(selectedTagId.value)
+  router.replace({ query })
+}
+
 function handleSearch() {
   page.value = 1
-  router.replace({ query: { ...route.query, keyword: keyword.value || undefined } })
+  syncRouteQuery()
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
 }
 
 function toggleCategory(id: number) {
   selectedCategoryId.value = selectedCategoryId.value === id ? undefined : id
   page.value = 1
+  syncRouteQuery()
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
 }
 
 function clearCategory() {
   selectedCategoryId.value = undefined
   page.value = 1
+  syncRouteQuery()
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
 }
 
 function toggleTag(id: number) {
   selectedTagId.value = selectedTagId.value === id ? undefined : id
   page.value = 1
+  syncRouteQuery()
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
 }
+
+watch(
+  () => [route.query.categoryId, route.query.tagId, route.query.keyword],
+  ([newCat, newTag, newKw]) => {
+    const nextCat = parsePositiveInt(newCat)
+    const nextTag = parsePositiveInt(newTag)
+    const nextKw = (Array.isArray(newKw) ? newKw[0] : newKw) || ''
+    if (
+      nextCat !== selectedCategoryId.value ||
+      nextTag !== selectedTagId.value ||
+      nextKw !== keyword.value
+    ) {
+      selectedCategoryId.value = nextCat
+      selectedTagId.value = nextTag
+      keyword.value = nextKw
+      page.value = 1
+      fetchArticles().then(() => nextTick().then(observeScrollReveal))
+    }
+  }
+)
 
 function handlePageChange(p: number) {
   page.value = p
