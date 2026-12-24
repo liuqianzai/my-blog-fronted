@@ -10,11 +10,26 @@ export interface Category {
   updateTime: string
 }
 
+/**
+ * 分类下关联标签统计 VO
+ * blog_tag：id、name、color
+ * 计算/逻辑/其他：articleCount
+ */
+export interface CategoryTagVO {
+  id: number
+  name: string
+  color: string
+  articleCount: number
+}
+
 export const getCategories = () =>
   request.get<any, Category[]>('/categories')
 
 export const getCategoryDetail = (id: number) =>
   request.get<any, Category>(`/categories/${id}`)
+
+export const getCategoryTags = (id: number) =>
+  request.get<any, CategoryTagVO[]>(`/categories/${id}/tags`)
 
 export const createCategory = (data: Partial<Category>) =>
   request.post<any, Category>('/categories', data)

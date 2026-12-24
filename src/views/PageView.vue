@@ -2,24 +2,50 @@
   <div class="page-view" v-loading="loading">
     <div v-if="page">
       <h1>{{ page.title }}</h1>
-      <div class="page-content" v-html="renderedContent"></div>
+      <div class="page-content md-preview-transparent">
+        <MdPreview
+          :key="`${page.id}-${page.updateTime || ''}`"
+          :editorId="`page-preview-${page.id}`"
+          :modelValue="page.content || ''"
+          :theme="theme"
+          :codeFoldable="true"
+          :autoFoldThreshold="500"
+          :showCodeRowNumber="true"
+        />
+      </div>
     </div>
     <div v-else-if="!loading" class="empty-state">页面不存在</div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, defineAsyncComponent, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useHead } from '@vueuse/head'
+import 'md-editor-v3/lib/preview.css'
 import { getPageBySlug } from '../api/page'
-import { renderMarkdown } from '../utils/markdown'
 import type { Page } from '../api/page'
+import { isDark } from '../utils/theme'
+import { getConfigValue } from '../utils/config'
+import { ensureMdConfig } from '../utils/mdConfig'
+
+const MdPreview = defineAsyncComponent(async () => {
+  const [mod] = await Promise.all([import('md-editor-v3'), ensureMdConfig()])
+  return mod.MdPreview
+})
 
 const route = useRoute()
 const page = ref<Page | null>(null)
 const loading = ref(false)
 
-const renderedContent = computed(() => renderMarkdown(page.value?.content || ''))
+const theme = computed<'light' | 'dark'>(() => (isDark.value ? 'dark' : 'light'))
+
+useHead({
+  title: () =>
+    page.value?.title
+      ? `${page.value.title} · ${getConfigValue('site_title', "Liu Yang's Blog")}`
+      : getConfigValue('site_title', "Liu Yang's Blog"),
+})
 
 async function fetchPage(slug: string) {
   loading.value = true
@@ -32,9 +58,12 @@ async function fetchPage(slug: string) {
   }
 }
 
-watch(() => route.params.slug, (slug) => {
-  if (slug) fetchPage(slug as string)
-})
+watch(
+  () => route.params.slug,
+  (slug) => {
+    if (slug) fetchPage(slug as string)
+  }
+)
 
 onMounted(() => {
   if (route.params.slug) fetchPage(route.params.slug as string)
@@ -55,24 +84,23 @@ onMounted(() => {
   margin-bottom: 28px;
 }
 
-.page-content {
+.md-preview-transparent :deep(.md-editor) {
+  background-color: transparent !important;
+  --md-bk-color: transparent !important;
+  --md-theme-bg-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.md-preview-transparent :deep(.md-editor-preview-wrapper) {
+  padding: 0 !important;
+  background-color: transparent !important;
+}
+
+.md-preview-transparent :deep(.md-editor-preview) {
+  background-color: transparent !important;
+  color: var(--text-main) !important;
   line-height: 1.9;
-  color: var(--muted, #68758a);
-}
-
-.page-content :deep(img) {
-  max-width: 100%;
-  border-radius: 12px;
-  margin: 1em 0;
-}
-
-.page-content :deep(pre.hljs) {
-  margin: 1em 0;
-  padding: 16px;
-  border-radius: 12px;
-  overflow-x: auto;
-  font-size: 0.88rem;
-  line-height: 1.6;
 }
 
 .empty-state {

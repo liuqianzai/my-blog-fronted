@@ -1,38 +1,75 @@
 <template>
-  <SkyCurtain />
+  <SkyCurtain v-if="shouldMountSkyCurtain" />
   <router-view />
-  <!-- 正式环境暂隐藏智能体桌宠与对话抽屉，开启时将 store.enabled 设为 true 即可 -->
   <template v-if="agentStore.enabled && !isLoginPage">
-    <AgentPetWidget />
-    <AgentChatDrawer />
+    <template v-if="!agentStore.isHidden">
+      <AgentPetWidget />
+      <AgentChatDrawer v-if="hasOpenedChat" />
+    </template>
+    <button
+      v-else
+      type="button"
+      class="fixed bottom-5 right-5 z-40 px-3 py-1.5 rounded-full text-xs font-medium bg-white/80 dark:bg-slate-900/80 text-gray-600 dark:text-gray-300 border border-gray-200/80 dark:border-slate-700/80 shadow-md backdrop-blur-md hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-300 transition-all"
+      @click="agentStore.showPet()"
+    >
+      唤出灵宠
+    </button>
   </template>
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, watch, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import SkyCurtain from './components/SkyCurtain.vue'
-import AgentPetWidget from './components/agent/AgentPetWidget.vue'
-import AgentChatDrawer from './components/agent/AgentChatDrawer.vue'
 import { useAgentStore } from './store/agent'
+
+const SkyCurtain = defineAsyncComponent(() => import('./components/SkyCurtain.vue'))
+const AgentPetWidget = defineAsyncComponent(() => import('./components/agent/AgentPetWidget.vue'))
+const AgentChatDrawer = defineAsyncComponent(() => import('./components/agent/AgentChatDrawer.vue'))
 
 const route = useRoute()
 const agentStore = useAgentStore()
 
 const isLoginPage = computed(() => route.path === '/login')
+const hasOpenedChat = ref(false)
+watch(
+  () => agentStore.chatDrawerVisible,
+  (visible) => {
+    if (visible) hasOpenedChat.value = true
+  },
+  { immediate: true },
+)
+const shouldMountSkyCurtain =
+  typeof window !== 'undefined' &&
+  (window.location.pathname === '/' || window.location.pathname === '/index.html') &&
+  sessionStorage.getItem('sky_curtain_played') !== 'true'
+
+let pageEnterTimer: ReturnType<typeof setTimeout> | null = null
 
 watch(
   () => route.path,
   (newPath) => {
-    if (!agentStore.enabled) return
-    // 仅针对前台普通页面执行冷启动/翻页被动感知（受前端防抖与后端3分钟冷却双重约束）
+    if (pageEnterTimer) {
+      clearTimeout(pageEnterTimer)
+      pageEnterTimer = null
+    }
+    if (!agentStore.enabled || agentStore.isHidden) return
+    // 仅针对前台普通页面在落地稳定后执行冷启动感知（受前端防抖与后端3分钟冷却双重约束）
     if (!newPath.startsWith('/admin') && newPath !== '/login' && !newPath.startsWith('/article/')) {
       const scene = newPath === '/' ? 'HOME' : newPath.replace('/', '').toUpperCase()
-      agentStore.triggerPageEnter(scene)
+      pageEnterTimer = setTimeout(() => {
+        agentStore.triggerPageEnter(scene)
+      }, 2400)
     }
   },
   { immediate: true },
 )
+
+onUnmounted(() => {
+  if (pageEnterTimer) {
+    clearTimeout(pageEnterTimer)
+    pageEnterTimer = null
+  }
+})
 </script>
 
 <style>

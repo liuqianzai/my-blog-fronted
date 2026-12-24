@@ -10,17 +10,31 @@ export const sunriseTimeStr = ref<string>('06:00')
 export const sunsetTimeStr = ref<string>('18:00')
 
 let userLat = 31.2304
-let userLng = 121.4737
+let userLng =
+  typeof window !== 'undefined' ? (-new Date().getTimezoneOffset() / 60) * 15 : 121.4737
 
-if (typeof window !== 'undefined' && 'geolocation' in navigator) {
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      userLat = pos.coords.latitude
-      userLng = pos.coords.longitude
-      updateTheme()
-    },
-    () => { /* 降级使用默认经纬度 */ }
-  )
+// 仅在浏览器已授予地理定位权限时静默校准经纬度，避免首次访问弹出定位权限打扰访客
+if (
+  typeof window !== 'undefined' &&
+  'geolocation' in navigator &&
+  'permissions' in navigator &&
+  typeof navigator.permissions.query === 'function'
+) {
+  navigator.permissions
+    .query({ name: 'geolocation' as PermissionName })
+    .then((status) => {
+      if (status.state === 'granted') {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            userLat = pos.coords.latitude
+            userLng = pos.coords.longitude
+            updateTheme()
+          },
+          () => { /* 降级使用按时区估算的默认经纬度 */ }
+        )
+      }
+    })
+    .catch(() => { /* 忽略不支持 permissions API 的环境 */ })
 }
 
 /**

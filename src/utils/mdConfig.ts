@@ -1,35 +1,40 @@
-import { config } from 'md-editor-v3'
-import mermaid from 'mermaid'
-
-let isConfigured = false
+let configPromise: Promise<void> | null = null
 
 /**
- * 初始化 md-editor-v3 的全局扩展配置（注入本地 mermaid 实例，支持流程图渲染）
+ * 懒加载并初始化 md-editor-v3 的全局扩展配置（注入本地 mermaid 实例，避免首屏加载 mermaid 与编辑器核心）
  */
-export function initMdConfig() {
-  if (isConfigured) return
-  isConfigured = true
+export function ensureMdConfig(): Promise<void> {
+  if (!configPromise) {
+    configPromise = Promise.all([
+      import('md-editor-v3'),
+      import('mermaid'),
+    ])
+      .then(([{ config }, { default: mermaid }]) => {
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          fontFamily: 'inherit',
+        })
 
-  // 预初始化 Mermaid 基础配置
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: 'loose',
-    fontFamily: 'inherit',
-  })
-
-  // 注入本地 Mermaid 实例到 md-editor-v3，避免从外部 unpkg CDN 动态加载失败
-  config({
-    editorExtensions: {
-      mermaid: {
-        instance: mermaid,
-      },
-    },
-    mermaidConfig(base) {
-      return {
-        ...base,
-        startOnLoad: false,
-        securityLevel: 'loose',
-      }
-    },
-  })
+        config({
+          editorExtensions: {
+            mermaid: {
+              instance: mermaid,
+            },
+          },
+          mermaidConfig(base) {
+            return {
+              ...base,
+              startOnLoad: false,
+              securityLevel: 'strict',
+            }
+          },
+        })
+      })
+      .catch((err) => {
+        configPromise = null
+        throw err
+      })
+  }
+  return configPromise
 }

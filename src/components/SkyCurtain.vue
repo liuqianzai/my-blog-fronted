@@ -11,7 +11,7 @@
     <!-- ========================================== -->
     <!-- 分支一：黑夜模式（观星裂空） -->
     <!-- ========================================== -->
-    <template v-if="isDark">
+    <template v-if="curtainIsDark">
       <!-- 上/左裂片（待机与跟拍期单画布完整展示，裂开瞬间按流星轴线分离） -->
       <div class="curtain-shard absolute inset-0" :style="shardTopStyle">
         <div class="absolute inset-0 bg-night" :style="nightCurtainDragStyle">
@@ -245,6 +245,8 @@ import { NightSceneEngine, type NightStage, type NightRiftLine } from './curtain
 import { DaySceneEngine, type DayStage } from './curtain/dayScene'
 
 const visible = ref(false)
+// 锁定幕布开启瞬间的昼夜分支，避免开屏播放期间主题异步切换导致画布卸载白屏
+const curtainIsDark = ref(isDark.value)
 const siteTitle = computed(() => getConfigValue('site_title', "Liu Yang's Blog"))
 const isReducedFading = ref(false)
 
@@ -283,7 +285,7 @@ let wheelResetTimer: number | null = null
 
 const isPassingThrough = computed(() => {
   if (isReducedFading.value) return true
-  if (isDark.value) {
+  if (curtainIsDark.value) {
     return nightStage.value === 'splitting' || nightStage.value === 'ended'
   }
   return dayStage.value === 'revealing' || dayStage.value === 'ended'
@@ -432,7 +434,7 @@ const dayHudOpacity = computed(() => {
 // 交互事件编排
 // ==========================================
 function onPointerMove(e: MouseEvent) {
-  if (isDark.value) {
+  if (curtainIsDark.value) {
     nightEngine?.setPointer(e.clientX, e.clientY)
   } else {
     dayEngine?.setPointer(e.clientX, e.clientY)
@@ -460,7 +462,7 @@ function onDayScreenClick(e: MouseEvent) {
 }
 
 function isIdle(): boolean {
-  return isDark.value ? nightStage.value === 'idle' : dayStage.value === 'idle'
+  return curtainIsDark.value ? nightStage.value === 'idle' : dayStage.value === 'idle'
 }
 
 function startDrag(e: MouseEvent) {
@@ -584,7 +586,7 @@ function onKeyDown(e: KeyboardEvent) {
       triggerReducedMotionFinish()
       return
     }
-    if (isDark.value) {
+    if (curtainIsDark.value) {
       nightEngine?.triggerMeteorSequence()
     } else {
       dayEngine?.triggerAppleFall()
@@ -632,7 +634,7 @@ function cleanupAll() {
 }
 
 function initActiveScene() {
-  if (isDark.value) {
+  if (curtainIsDark.value) {
     if (!canvasTopRef.value || !canvasBottomRef.value) return
     nightEngine = new NightSceneEngine(canvasTopRef.value, canvasBottomRef.value, {
       onStageChange: (s) => {
@@ -680,6 +682,7 @@ onMounted(() => {
     return
   }
 
+  curtainIsDark.value = isDark.value
   visible.value = true
   window.addEventListener('wheel', onWheel, { passive: true })
   window.addEventListener('keydown', onKeyDown)

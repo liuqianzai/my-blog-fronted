@@ -1,42 +1,43 @@
 <template>
   <div class="category-articles-page max-w-6xl mx-auto py-8 px-2 sm:px-4">
-    <!-- 极简分类页头（无任何按钮，纯信息展示：slug、分类名、简介、篇数与关联标签） -->
+    <!-- 极简分类页头：分类名、简介、篇数与可多选交集筛选的分类标签 -->
     <header class="category-header text-center max-w-2xl mx-auto mb-12">
       <div class="inline-flex items-center justify-center gap-2.5 mb-4 flex-wrap">
-        <span
-          v-if="category?.slug"
-          class="slug-pill font-mono text-xs font-semibold tracking-wider px-3 py-1 rounded-full"
-        >
-          /{{ category.slug }}
-        </span>
         <span class="count-pill text-xs font-semibold px-3 py-1 rounded-full">
-          {{ articles.length }} 篇文章
+          {{ selectedTagIds.length ? `已筛选 ${total} 篇` : `${total} 篇文章` }}
         </span>
       </div>
 
       <h1 class="text-3xl sm:text-4xl font-extrabold text-text-main tracking-tight">
-        {{ category?.name || (loading ? '加载中…' : '未找到该分类') }}
+        {{ category?.name || (loadingHeader ? '加载中…' : '未找到该分类') }}
       </h1>
 
       <p v-if="category?.description" class="text-sm sm:text-base text-text-sub mt-3 leading-relaxed">
         {{ category.description }}
       </p>
 
-      <!-- 当前分类下文章聚合出的标签列表（纯展示） -->
-      <div v-if="categoryTags.length" class="flex items-center justify-center flex-wrap gap-2 mt-5">
+      <!-- 当前分类下已发布文章关联的标签（支持点击多选交集筛选，再次点击取消） -->
+      <div v-if="categoryTags.length" class="flex items-center justify-center flex-wrap gap-2 mt-6">
         <span
           v-for="tag in categoryTags"
           :key="tag.id"
-          class="px-2.5 py-0.5 rounded-full text-xs font-medium"
-          :style="{ background: tag.color + '1c', color: tag.color }"
+          role="button"
+          tabindex="0"
+          class="category-tag-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer select-none"
+          :class="{ 'is-selected': isTagSelected(tag.id) }"
+          :style="getTagChipStyle(tag)"
+          @click="toggleTag(tag.id)"
+          @keydown.enter.prevent="toggleTag(tag.id)"
+          @keydown.space.prevent="toggleTag(tag.id)"
         >
-          {{ tag.name }}
+          <span>{{ tag.name }}</span>
+          <span class="tag-count text-[10px] opacity-75">{{ tag.articleCount }}</span>
         </span>
       </div>
     </header>
 
     <!-- 加载骨架屏：与三列等高网格严格一致 -->
-    <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div v-if="loadingArticles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <div
         v-for="n in 6"
         :key="n"
@@ -53,93 +54,118 @@
     </div>
 
     <!-- 三列等高文章方块网格 -->
-    <div
-      v-else-if="articles.length"
-      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-    >
-      <router-link
-        v-for="(art, index) in articles"
-        :key="art.id"
-        :to="`/article/${art.id}`"
-        class="article-card group flex flex-col h-full rounded-2xl overflow-hidden no-underline"
-        :style="{ '--delay': `${Math.min(index, 11) * 55}ms` }"
-        @mousemove="handleCardMouseMove"
-        @mouseleave="handleCardMouseLeave"
-      >
-        <!-- 16:9 顶部封面区（无封面时自动生成柔和渐变占位以保持高度整齐） -->
-        <div class="card-cover-wrap relative aspect-[16/9] w-full overflow-hidden shrink-0">
-          <img
-            v-if="art.cover"
-            :src="art.cover"
-            :alt="art.title"
-            loading="lazy"
-            class="card-cover-img w-full h-full object-cover"
-          />
-          <div
-            v-else
-            class="card-cover-fallback w-full h-full flex items-center justify-center relative"
-            :style="{ background: getFallbackGradient(art.id) }"
-          >
-            <div class="fallback-grid-pattern absolute inset-0"></div>
-            <div class="fallback-orb absolute w-28 h-28 rounded-full blur-2xl opacity-50"></div>
-            <span class="fallback-monogram relative z-10 text-4xl font-extrabold select-none tracking-wider">
-              {{ getMonogram(art.title) }}
-            </span>
-          </div>
-          <div class="card-cover-scrim absolute inset-0 pointer-events-none"></div>
-        </div>
-
-        <!-- 卡片内容区 -->
-        <div class="card-body relative z-10 flex-1 flex flex-col p-5">
-          <div class="flex items-center justify-between gap-2 text-xs text-text-sub mb-2.5">
-            <span class="font-mono">{{ formatDate(art.createTime) }}</span>
-            <span>{{ art.viewCount }} 次阅读</span>
-          </div>
-
-          <h2 class="card-title text-lg font-bold text-text-main leading-snug line-clamp-2 mb-2.5">
-            {{ art.title }}
-          </h2>
-
-          <p class="text-sm text-text-sub leading-relaxed line-clamp-3 flex-1">
-            {{ art.summary || '点击阅读文章全文内容。' }}
-          </p>
-
-          <div
-            v-if="art.tags?.length"
-            class="flex flex-wrap gap-1.5 mt-4 pt-3.5 border-t border-gray-200/50 dark:border-gray-700/50"
-          >
-            <span
-              v-for="tag in art.tags.slice(0, 4)"
-              :key="tag.id"
-              class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-              :style="{ background: tag.color + '1c', color: tag.color }"
+    <template v-else-if="articles.length">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <router-link
+          v-for="(art, index) in articles"
+          :key="art.id"
+          :to="`/article/${art.id}`"
+          class="article-card group flex flex-col h-full rounded-2xl overflow-hidden no-underline"
+          :style="{ '--delay': `${Math.min(index, 11) * 55}ms` }"
+          @mousemove="handleCardMouseMove"
+          @mouseleave="handleCardMouseLeave"
+        >
+          <!-- 16:9 顶部封面区（无封面时自动生成柔和渐变占位以保持高度整齐） -->
+          <div class="card-cover-wrap relative aspect-[16/9] w-full overflow-hidden shrink-0">
+            <img
+              v-if="art.cover"
+              :src="art.cover"
+              :alt="art.title"
+              loading="lazy"
+              class="card-cover-img w-full h-full object-cover"
+            />
+            <div
+              v-else
+              class="card-cover-fallback w-full h-full flex items-center justify-center relative"
+              :style="{ background: getFallbackGradient(art.id) }"
             >
-              {{ tag.name }}
-            </span>
+              <div class="fallback-grid-pattern absolute inset-0"></div>
+              <div class="fallback-orb absolute w-28 h-28 rounded-full blur-2xl opacity-50"></div>
+              <span class="fallback-monogram relative z-10 text-4xl font-extrabold select-none tracking-wider">
+                {{ getMonogram(art.title) }}
+              </span>
+            </div>
+            <div class="card-cover-scrim absolute inset-0 pointer-events-none"></div>
           </div>
-        </div>
-      </router-link>
-    </div>
+
+          <!-- 卡片内容区 -->
+          <div class="card-body relative z-10 flex-1 flex flex-col p-5">
+            <div class="flex items-center justify-between gap-2 text-xs text-text-sub mb-2.5">
+              <span class="font-mono">{{ formatDate(art.createTime) }}</span>
+              <span>{{ art.viewCount }} 次阅读</span>
+            </div>
+
+            <h2 class="card-title text-lg font-bold text-text-main leading-snug line-clamp-2 mb-2.5">
+              {{ art.title }}
+            </h2>
+
+            <p class="text-sm text-text-sub leading-relaxed line-clamp-3 flex-1">
+              {{ art.summary || '点击阅读文章全文内容。' }}
+            </p>
+
+            <div
+              v-if="art.tags?.length"
+              class="flex flex-wrap gap-1.5 mt-4 pt-3.5 border-t border-gray-200/50 dark:border-gray-700/50"
+            >
+              <span
+                v-for="tag in art.tags.slice(0, 4)"
+                :key="tag.id"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                :style="{ background: tag.color + '1c', color: tag.color }"
+              >
+                {{ tag.name }}
+              </span>
+            </div>
+          </div>
+        </router-link>
+      </div>
+
+      <!-- 超过单页数量时展示极简分页 -->
+      <div v-if="total > pageSize" class="flex justify-center mt-10">
+        <el-pagination
+          background
+          layout="prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="handlePageChange"
+        />
+      </div>
+    </template>
 
     <!-- 空状态 -->
     <div v-else class="text-center py-24 text-text-sub glass-card rounded-2xl">
-      该分类下暂无已发布文章
+      {{ selectedTagIds.length ? '没有同时包含所选标签的文章' : '该分类下暂无已发布文章' }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
-import { getCategories, getCategoryDetail, type Category } from '../api/category'
+import {
+  getCategories,
+  getCategoryDetail,
+  getCategoryTags,
+  type Category,
+  type CategoryTagVO,
+} from '../api/category'
 import { getArticles, type ArticleItem } from '../api/article'
 
 const route = useRoute()
+const router = useRouter()
 
 const category = ref<Category | null>(null)
+const categoryTags = ref<CategoryTagVO[]>([])
+const selectedTagIds = ref<number[]>(parseTagIdsQuery(route.query.tagIds))
 const articles = ref<ArticleItem[]>([])
-const loading = ref(true)
+const total = ref(0)
+const page = ref(1)
+const pageSize = 12
+
+const loadingHeader = ref(true)
+const loadingArticles = ref(true)
 
 const FALLBACK_GRADIENTS = [
   'linear-gradient(135deg, rgba(49, 95, 189, 0.22) 0%, rgba(15, 159, 143, 0.18) 100%)',
@@ -160,22 +186,47 @@ useHead({
   ],
 })
 
-const categoryTags = computed(() => {
-  const tagMap = new Map<number, { id: number; name: string; color: string }>()
-  for (const art of articles.value) {
-    for (const tag of art.tags || []) {
-      if (!tagMap.has(tag.id)) {
-        tagMap.set(tag.id, tag)
-      }
-    }
-  }
-  return Array.from(tagMap.values())
-})
-
 function parseCategoryId(raw: unknown): number | null {
   const val = Array.isArray(raw) ? raw[0] : raw
   const num = Number(val)
   return Number.isInteger(num) && num > 0 ? num : null
+}
+
+function parseTagIdsQuery(raw: unknown): number[] {
+  if (!raw) return []
+  const items = Array.isArray(raw) ? raw : [raw]
+  const idSet = new Set<number>()
+  for (const item of items) {
+    if (typeof item !== 'string') continue
+    for (const part of item.split(',')) {
+      const num = Number(part.trim())
+      if (Number.isInteger(num) && num > 0) {
+        idSet.add(num)
+      }
+    }
+  }
+  return Array.from(idSet)
+}
+
+function isTagSelected(tagId: number): boolean {
+  return selectedTagIds.value.includes(tagId)
+}
+
+function getTagChipStyle(tag: CategoryTagVO) {
+  const color = tag.color || '#315fbd'
+  if (isTagSelected(tag.id)) {
+    return {
+      background: color,
+      color: '#ffffff',
+      borderColor: color,
+      boxShadow: `0 6px 18px ${color}40`,
+    }
+  }
+  return {
+    background: `${color}18`,
+    color,
+    borderColor: `${color}30`,
+  }
 }
 
 function formatDate(time?: string) {
@@ -206,45 +257,143 @@ function handleCardMouseLeave(e: MouseEvent) {
   el.style.removeProperty('--y')
 }
 
-let loadSeq = 0
+let headerSeq = 0
+let articleSeq = 0
 
-async function fetchCategoryData() {
-  const categoryId = parseCategoryId(route.params.id)
-  if (!categoryId) {
-    category.value = null
-    articles.value = []
-    loading.value = false
-    return
-  }
-
-  const seq = ++loadSeq
-  loading.value = true
+async function fetchCategoryMeta(categoryId: number) {
+  const seq = ++headerSeq
+  loadingHeader.value = true
 
   try {
-    const [catInfo, articlesRes] = await Promise.all([
+    const [catInfo, tagList] = await Promise.all([
       getCategoryDetail(categoryId).catch(async () => {
         const list = await getCategories().catch(() => [] as Category[])
         return list.find((c) => c.id === categoryId) || null
       }),
-      getArticles({ categoryId, page: 1, size: 200 }).catch(() => ({ records: [] as ArticleItem[] })),
+      getCategoryTags(categoryId).catch(() => [] as CategoryTagVO[]),
     ])
 
-    if (seq !== loadSeq) return
+    if (seq !== headerSeq) return
     category.value = catInfo
-    articles.value = articlesRes.records || []
+    categoryTags.value = tagList || []
   } finally {
-    if (seq === loadSeq) {
-      loading.value = false
+    if (seq === headerSeq) {
+      loadingHeader.value = false
     }
   }
 }
 
-watch(() => route.params.id, () => {
-  fetchCategoryData()
-})
+async function fetchCategoryArticles(categoryId: number) {
+  const seq = ++articleSeq
+  loadingArticles.value = true
+
+  try {
+    const params: { categoryId: number; page: number; size: number; tagIds?: string } = {
+      categoryId,
+      page: page.value,
+      size: pageSize,
+    }
+    if (selectedTagIds.value.length > 0) {
+      params.tagIds = selectedTagIds.value.join(',')
+    }
+
+    const res = await getArticles(params)
+    if (seq !== articleSeq) return
+    articles.value = res.records || []
+    total.value = res.total ?? articles.value.length
+    page.value = res.page ?? page.value
+  } catch {
+    if (seq !== articleSeq) return
+    articles.value = []
+    total.value = 0
+  } finally {
+    if (seq === articleSeq) {
+      loadingArticles.value = false
+    }
+  }
+}
+
+function syncTagQuery() {
+  const nextQuery = { ...route.query }
+  if (selectedTagIds.value.length > 0) {
+    nextQuery.tagIds = selectedTagIds.value.join(',')
+  } else {
+    delete nextQuery.tagIds
+  }
+  router.replace({ query: nextQuery })
+}
+
+function toggleTag(tagId: number) {
+  const idx = selectedTagIds.value.indexOf(tagId)
+  if (idx >= 0) {
+    selectedTagIds.value.splice(idx, 1)
+  } else {
+    selectedTagIds.value.push(tagId)
+  }
+  page.value = 1
+  syncTagQuery()
+
+  const categoryId = parseCategoryId(route.params.id)
+  if (categoryId) {
+    fetchCategoryArticles(categoryId)
+  }
+}
+
+function handlePageChange(nextPage: number) {
+  page.value = nextPage
+  const categoryId = parseCategoryId(route.params.id)
+  if (categoryId) {
+    fetchCategoryArticles(categoryId)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+async function initPage() {
+  const categoryId = parseCategoryId(route.params.id)
+  if (!categoryId) {
+    category.value = null
+    categoryTags.value = []
+    articles.value = []
+    total.value = 0
+    loadingHeader.value = false
+    loadingArticles.value = false
+    return
+  }
+
+  page.value = 1
+  selectedTagIds.value = parseTagIdsQuery(route.query.tagIds)
+  await Promise.all([
+    fetchCategoryMeta(categoryId),
+    fetchCategoryArticles(categoryId),
+  ])
+}
+
+watch(
+  () => route.params.id,
+  () => {
+    initPage()
+  }
+)
+
+watch(
+  () => route.query.tagIds,
+  (newTagIds) => {
+    const parsed = parseTagIdsQuery(newTagIds)
+    const currentKey = selectedTagIds.value.join(',')
+    const nextKey = parsed.join(',')
+    if (currentKey !== nextKey) {
+      selectedTagIds.value = parsed
+      page.value = 1
+      const categoryId = parseCategoryId(route.params.id)
+      if (categoryId) {
+        fetchCategoryArticles(categoryId)
+      }
+    }
+  }
+)
 
 onMounted(() => {
-  fetchCategoryData()
+  initPage()
 })
 </script>
 
@@ -253,16 +402,28 @@ onMounted(() => {
   animation: fade-up 460ms ease both;
 }
 
-.slug-pill {
-  color: var(--blue, #315fbd);
-  background: rgba(49, 95, 189, 0.1);
-  border: 1px solid rgba(49, 95, 189, 0.18);
-}
-
 .count-pill {
   color: var(--muted, #68758a);
   background: var(--paper, rgba(255, 255, 255, 0.72));
   border: 1px solid var(--soft-line, rgba(23, 32, 51, 0.08));
+}
+
+.category-tag-chip {
+  border: 1px solid transparent;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.category-tag-chip:hover {
+  transform: translateY(-2px);
+}
+
+.category-tag-chip.is-selected {
+  transform: translateY(-1px);
 }
 
 .article-card-skeleton {
@@ -304,7 +465,7 @@ onMounted(() => {
   z-index: 2;
 }
 
-/* 悬停时顶部流光细边 */
+/* 悬停时流光微边框 */
 .article-card::after {
   content: '';
   position: absolute;
@@ -415,12 +576,6 @@ onMounted(() => {
     rgba(45, 212, 191, 0.06) 38%,
     transparent 65%
   );
-}
-
-:global(.dark) .slug-pill {
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(96, 165, 250, 0.28);
 }
 
 :global(.dark) .fallback-monogram {

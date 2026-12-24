@@ -100,7 +100,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 import { Delete, Loading, Picture, UploadFilled } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
 import { uploadImage } from '../api/file'
 
 defineProps<{ modelValue: string }>()

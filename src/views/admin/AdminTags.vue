@@ -244,7 +244,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getTags, createTag, updateTag, deleteTag, Tag } from '../../api/tag'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 
 // 精选高颜值调色池（莫兰迪/马卡龙/科技感，专为胶囊徽章设计）
 const PRESET_COLORS = [

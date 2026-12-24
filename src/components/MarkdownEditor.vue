@@ -34,14 +34,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
-import { MdEditor, type ToolbarNames, type ExposeParam } from 'md-editor-v3'
+import { ref, watch, computed, defineAsyncComponent, onMounted, onUnmounted } from 'vue'
+import type { ToolbarNames, ExposeParam } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
-import { ElMessage } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { uploadImage, uploadGenericFile } from '../api/file'
 import { isDark } from '../utils/theme'
 import { isArticleZip } from '../utils/markdownRestore'
+import { ensureMdConfig } from '../utils/mdConfig'
+
+const MdEditor = defineAsyncComponent(async () => {
+  const [mod] = await Promise.all([import('md-editor-v3'), ensureMdConfig()])
+  return mod.MdEditor
+})
 
 const props = defineProps<{
   modelValue: string

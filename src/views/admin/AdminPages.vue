@@ -83,7 +83,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getAdminPages, getAdminPageDetail, createPage, updatePage, deletePage, Page } from '../../api/page'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 
 const list = ref<Page[]>([])
 const showModal = ref(false)

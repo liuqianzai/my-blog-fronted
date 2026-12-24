@@ -125,9 +125,10 @@
             ></textarea>
             <button
               type="submit"
-              class="bg-primary text-white px-6 py-2.5 rounded-full text-sm font-medium hover:shadow-lg hover:shadow-primary/25 transition active:scale-95"
+              :disabled="submittingComment"
+              class="bg-primary text-white px-6 py-2.5 rounded-full text-sm font-medium hover:shadow-lg hover:shadow-primary/25 transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              提交评论
+              {{ submittingComment ? '提交中...' : '提交评论' }}
             </button>
           </form>
         </div>
@@ -193,40 +194,42 @@
         </svg>
       </button>
 
-      <transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div v-if="showMobileToc" class="fixed inset-0 bg-black/50 z-50 flex justify-end" @click.self="showMobileToc = false">
-          <div class="w-72 max-w-[80vw] h-full bg-white dark:bg-gray-900 shadow-2xl p-5 flex flex-col">
-            <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 mb-3">
-              <span class="font-bold text-sm text-text-main flex items-center gap-2">
-                <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
-                </svg>
-                文章目录
-              </span>
-              <button @click="showMobileToc = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg leading-none">✕</button>
-            </div>
-            <div class="flex-1 overflow-y-auto custom-scrollbar">
-              <MdCatalog
-                :key="previewKey"
-                :editorId="editorId"
-                :scrollElement="scrollElement"
-                :theme="theme"
-                :offsetTop="80"
-                :scrollElementOffsetTop="80"
-                :mdHeadingId="customMdHeadingId"
-                :onClick="() => { showMobileToc = false }"
-              />
+      <Teleport to="body">
+        <transition
+          enter-active-class="transition duration-200 ease-out"
+          enter-from-class="opacity-0"
+          enter-to-class="opacity-100"
+          leave-active-class="transition duration-150 ease-in"
+          leave-from-class="opacity-100"
+          leave-to-class="opacity-0"
+        >
+          <div v-if="showMobileToc" class="fixed inset-0 bg-black/50 z-[60] flex justify-end" @click.self="showMobileToc = false">
+            <div class="w-72 max-w-[80vw] h-full bg-white dark:bg-gray-900 shadow-2xl p-5 flex flex-col">
+              <div class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 mb-3">
+                <span class="font-bold text-sm text-text-main flex items-center gap-2">
+                  <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
+                  </svg>
+                  文章目录
+                </span>
+                <button @click="showMobileToc = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg leading-none">✕</button>
+              </div>
+              <div class="flex-1 overflow-y-auto custom-scrollbar">
+                <MdCatalog
+                  :key="previewKey"
+                  :editorId="editorId"
+                  :scrollElement="scrollElement"
+                  :theme="theme"
+                  :offsetTop="80"
+                  :scrollElementOffsetTop="80"
+                  :mdHeadingId="customMdHeadingId"
+                  :onClick="() => { showMobileToc = false }"
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </transition>
+        </transition>
+      </Teleport>
     </div>
   </div>
 
@@ -262,10 +265,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@vueuse/head'
-import { MdPreview, MdCatalog } from 'md-editor-v3'
 import type { HeadList } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
 import { getArticleDetail, getAdminArticleDetail, type ArticleItem } from '../../api/article'
@@ -274,8 +276,19 @@ import { isDark } from '../../utils/theme'
 import { isTokenExpired } from '../../utils/token'
 import { extractAttachmentsFromContent } from '../../utils/markdownExport'
 import { extractCleanFilename } from '../../utils/markdownParser'
-import { ElMessage } from 'element-plus'
+import { ensureMdConfig } from '../../utils/mdConfig'
+import { ElMessage } from 'element-plus/es/components/message/index'
 import { useAgentStore } from '../../store/agent'
+
+const MdPreview = defineAsyncComponent(async () => {
+  const [mod] = await Promise.all([import('md-editor-v3'), ensureMdConfig()])
+  return mod.MdPreview
+})
+
+const MdCatalog = defineAsyncComponent(async () => {
+  const mod = await import('md-editor-v3')
+  return mod.MdCatalog
+})
 
 const route = useRoute()
 const agentStore = useAgentStore()
@@ -284,6 +297,7 @@ const loading = ref(true)
 const loadError = ref('')
 const comments = ref<Comment[]>([])
 const commentForm = ref({ nickname: '', email: '', content: '' })
+const submittingComment = ref(false)
 
 const editorId = computed(() => `article-preview-${article.value?.id || 0}`)
 const previewKey = computed(() => `${article.value?.id || 0}-${article.value?.updateTime || ''}-${article.value?.content?.length || 0}`)
@@ -417,7 +431,7 @@ async function fetchArticle(isSilentRefresh = false) {
   }
 
   const isAdmin = hasValidAdminToken()
-  const preferAdminPreview = route.query.preview === '1' && isAdmin
+  const preferAdminPreview = (route.query.preview === '1' || isSilentRefresh) && isAdmin
 
   try {
     let result: ArticleItem | null = null
@@ -496,9 +510,26 @@ async function fetchComments() {
 }
 
 async function submitCommentForm() {
-  await submitComment({ articleId: Number(route.params.id), ...commentForm.value })
-  commentForm.value = { nickname: '', email: '', content: '' }
-  fetchComments()
+  if (submittingComment.value) return
+  const articleId = Number(route.params.id)
+  if (!Number.isInteger(articleId) || articleId <= 0) return
+
+  submittingComment.value = true
+  try {
+    await submitComment({
+      articleId,
+      nickname: commentForm.value.nickname.trim(),
+      email: commentForm.value.email.trim() || undefined,
+      content: commentForm.value.content.trim(),
+    })
+    commentForm.value = { nickname: '', email: '', content: '' }
+    ElMessage.success('评论提交成功，审核通过后将展示')
+    fetchComments()
+  } catch {
+    // 错误已由全局请求拦截器统一提示
+  } finally {
+    submittingComment.value = false
+  }
 }
 
 let readingTimer: ReturnType<typeof setTimeout> | null = null
@@ -523,9 +554,13 @@ function updateReadProgress() {
   }
 }
 
-// 当浏览器标签页切回前台（例如在后台标签页二次编辑后切回）时，节流静默拉取最新正文和目录
+// 当管理员从后台编辑页切回前台标签页时，节流静默走管理员通道拉取最新正文，避免普通访客切页误刷阅读量
 function handleVisibilityChange() {
-  if (document.visibilityState === 'visible' && Date.now() - lastFetchedAt > 3000) {
+  if (
+    document.visibilityState === 'visible' &&
+    hasValidAdminToken() &&
+    Date.now() - lastFetchedAt > 3000
+  ) {
     fetchArticle(true)
   }
 }

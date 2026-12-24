@@ -1,11 +1,14 @@
-import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '../layout/MainLayout.vue'
 import { useAuthStore } from '../store/auth'
 
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash, top: 80, behavior: 'smooth' }
+    return { top: 0 }
+  },
   routes: [
     {
       path: '/',
@@ -68,13 +71,6 @@ router.beforeEach((to, _from, next) => {
   }
 
   next()
-})
-
-router.afterEach(() => {
-  if (!document.startViewTransition) return
-  document.startViewTransition(async () => {
-    await nextTick()
-  })
 })
 
 export default router

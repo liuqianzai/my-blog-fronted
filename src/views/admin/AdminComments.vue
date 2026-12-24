@@ -7,7 +7,7 @@
       <select
         v-model="approvedFilter"
         class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-        @change="fetchData"
+        @change="onFilterChange"
       >
         <option value="">全部</option>
         <option value="true">已审核</option>
@@ -77,7 +77,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getAdminComments, reviewComment, deleteComment, Comment } from '../../api/comment'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 
 const approvedFilter = ref('')
 const page = ref(1)
@@ -90,6 +91,11 @@ async function fetchData() {
   const params: any = { page: page.value, size: size.value }
   if (approvedFilter.value !== '') params.approved = approvedFilter.value === 'true'
   data.value = await getAdminComments(params)
+}
+
+function onFilterChange() {
+  page.value = 1
+  fetchData()
 }
 
 function onPageChange(p: number) {

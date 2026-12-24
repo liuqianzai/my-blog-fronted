@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
 import { isTokenExpired, clearAuthStorage } from './token'
 
 declare module 'axios' {

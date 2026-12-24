@@ -647,7 +647,8 @@ import { ref, onMounted, computed } from 'vue'
 import { getCategories, createCategory, updateCategory, deleteCategory, Category } from '../../api/category'
 import { getAdminArticles, getAdminArticleDetail, updateArticle, ArticleItem } from '../../api/article'
 import { generateSlug } from '../../utils/slug'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 import { Edit, Delete, RefreshRight, ArrowRight, Document, Rank, View } from '@element-plus/icons-vue'
 
 const list = ref<Category[]>([])

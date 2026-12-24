@@ -70,7 +70,9 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getConfigs, saveConfig, deleteConfig, Config } from '../../api/config'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { loadConfigs } from '../../utils/config'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 
 const list = ref<Config[]>([])
 const showModal = ref(false)
@@ -109,6 +111,7 @@ async function handleSave() {
     ElMessage.success(isEditing.value ? '更新成功' : '创建成功')
     closeModal()
     fetchList()
+    loadConfigs(true)
   } catch {
     ElMessage.error('操作失败')
   } finally {
@@ -122,6 +125,7 @@ async function handleDelete(key: string) {
     await deleteConfig(key)
     ElMessage.success('删除成功')
     fetchList()
+    loadConfigs(true)
   } catch { /* cancelled */ }
 }
 </script>

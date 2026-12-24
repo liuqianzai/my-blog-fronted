@@ -22,10 +22,7 @@
             {{ categoryCountMap[cat.id] ?? 0 }} 篇
           </span>
         </div>
-        <p v-if="cat.slug" class="text-xs font-mono text-primary/70 mt-1.5">
-          /{{ cat.slug }}
-        </p>
-        <p class="text-sm text-text-sub mt-2 line-clamp-2">{{ cat.description || '暂无描述' }}</p>
+        <p v-if="cat.description" class="text-sm text-text-sub mt-2 line-clamp-2">{{ cat.description }}</p>
       </router-link>
     </div>
 
@@ -35,14 +32,19 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useHead } from '@vueuse/head'
 import { getCategories, type Category } from '../api/category'
 import { getArticles, type ArticleItem } from '../api/article'
+import { getConfigValue } from '../utils/config'
 
 const categories = ref<Category[]>([])
 const articles = ref<ArticleItem[]>([])
+const totalPublishedCount = ref(0)
 const loading = ref(true)
 
-const totalPublishedCount = computed(() => articles.value.length)
+useHead({
+  title: () => `分类 · ${getConfigValue('site_title', "Liu Yang's Blog")}`,
+})
 
 const categoryCountMap = computed<Record<number, number>>(() => {
   const map: Record<number, number> = {}
@@ -55,15 +57,38 @@ const categoryCountMap = computed<Record<number, number>>(() => {
   return map
 })
 
+async function fetchAllPublishedArticles(): Promise<{ records: ArticleItem[]; total: number }> {
+  const pageSize = 200
+  const firstRes = await getArticles({ page: 1, size: pageSize }).catch(() => ({
+    records: [] as ArticleItem[],
+    total: 0,
+  }))
+  const all = [...(firstRes.records || [])]
+  const total = firstRes.total ?? all.length
+
+  if (total > all.length) {
+    const totalPages = Math.ceil(total / pageSize)
+    const rest = await Promise.all(
+      Array.from({ length: totalPages - 1 }, (_, i) =>
+        getArticles({ page: i + 2, size: pageSize }).catch(() => ({ records: [] as ArticleItem[] }))
+      )
+    )
+    rest.forEach((res) => all.push(...(res.records || [])))
+  }
+
+  return { records: all, total }
+}
+
 onMounted(async () => {
   loading.value = true
   try {
     const [cats, articlesRes] = await Promise.all([
       getCategories(),
-      getArticles({ page: 1, size: 1000 }).catch(() => ({ records: [] as ArticleItem[] })),
+      fetchAllPublishedArticles(),
     ])
     categories.value = cats
-    articles.value = articlesRes.records || []
+    articles.value = articlesRes.records
+    totalPublishedCount.value = articlesRes.total
   } finally {
     loading.value = false
   }

@@ -29,6 +29,7 @@ export interface ArticleQuery {
   keyword?: string
   categoryId?: number
   tagId?: number
+  tagIds?: string
 }
 
 export const getArticles = (params?: ArticleQuery) =>

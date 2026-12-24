@@ -194,24 +194,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { getArticles } from '../../api/article'
-import { loadConfigs, getConfigValue, getSocialLinks, type SocialLink } from '../../utils/config'
-import AlmanacCard from '../../components/blog/AlmanacCard.vue'
-
-useHead({
-  title: getConfigValue('site_title', "Liu Yang's Blog") || "Liu Yang's Blog",
-  meta: [
-    { name: 'description', content: getConfigValue('site_meta_description', '记录 3DGS、计算机视觉、全栈开发的研究笔记') || '记录 3DGS、计算机视觉、全栈开发的研究笔记' },
-    { name: 'keywords', content: getConfigValue('site_meta_keywords', '3DGS,CV,Vue3,Spring Boot,博客') || '3DGS,CV,Vue3,Spring Boot,博客' }
-  ]
-})
+import { loadConfigs, getConfigValue, getSocialLinks } from '../../utils/config'
 import { getCategories, type Category } from '../../api/category'
 import { getTags, type Tag } from '../../api/tag'
 import { getArchives, type Archive } from '../../api/archive'
 import type { ArticleItem } from '../../api/article'
+
+const AlmanacCard = defineAsyncComponent(() => import('../../components/blog/AlmanacCard.vue'))
+
+useHead({
+  title: () => getConfigValue('site_title', "Liu Yang's Blog") || "Liu Yang's Blog",
+  meta: [
+    { name: 'description', content: () => getConfigValue('site_meta_description', '记录 3DGS、计算机视觉、全栈开发的研究笔记') || '记录 3DGS、计算机视觉、全栈开发的研究笔记' },
+    { name: 'keywords', content: () => getConfigValue('site_meta_keywords', '3DGS,CV,Vue3,Spring Boot,博客') || '3DGS,CV,Vue3,Spring Boot,博客' }
+  ]
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -220,7 +221,7 @@ const articles = ref<ArticleItem[]>([])
 const categories = ref<Category[]>([])
 const tags = ref<Tag[]>([])
 const archives = ref<Archive[]>([])
-const socialLinks = ref<SocialLink[]>([])
+const socialLinks = computed(() => getSocialLinks())
 const loading = ref(false)
 function parsePositiveInt(raw: unknown): number | undefined {
   const val = Array.isArray(raw) ? raw[0] : raw
@@ -398,20 +399,25 @@ function handlePageChange(p: number) {
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
 }
 
+let revealObserver: IntersectionObserver | null = null
+
 function observeScrollReveal() {
-  const observer = new IntersectionObserver(
+  if (revealObserver) {
+    revealObserver.disconnect()
+  }
+  revealObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('revealed')
-          observer.unobserve(entry.target)
+          revealObserver?.unobserve(entry.target)
         }
       })
     },
     { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
   )
   document.querySelectorAll('.note-entry:not(.revealed)').forEach((el) => {
-    observer.observe(el)
+    revealObserver?.observe(el)
   })
 }
 const asideTop = ref('108px')
@@ -431,8 +437,7 @@ function updateStickyPosition() {
 }
 
 onMounted(async () => {
-  await loadConfigs()
-  socialLinks.value = getSocialLinks()
+  loadConfigs()
   await fetchArticles()
   await nextTick()
   observeScrollReveal()
@@ -457,6 +462,11 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateStickyPosition)
   if (resizeObserver) {
     resizeObserver.disconnect()
+    resizeObserver = null
+  }
+  if (revealObserver) {
+    revealObserver.disconnect()
+    revealObserver = null
   }
 })
 </script>

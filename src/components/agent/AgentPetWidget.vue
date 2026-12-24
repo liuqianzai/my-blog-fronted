@@ -1,6 +1,89 @@
 <template>
   <div class="fixed inset-0 pointer-events-none z-40 select-none overflow-hidden">
-    <!-- 智能自适应跟随气泡卡片 -->
+    <!-- 锐利像素 Shimeji 渲染层（关闭插值平滑，保持 100% 清晰像素风） -->
+    <canvas
+      ref="pixelCanvasRef"
+      class="w-full h-full block pointer-events-none"
+      style="image-rendering: pixelated"
+    ></canvas>
+
+    <!-- 快捷纯文本操作浮标（点击或右键桌宠呼出，气泡展示时自动隐藏） -->
+    <transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0 scale-95 translate-y-1"
+      enter-to-class="opacity-100 scale-100 translate-y-0"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100 scale-100 translate-y-0"
+      leave-to-class="opacity-0 scale-95 translate-y-1"
+    >
+      <div
+        v-if="quickMenuVisible && !agentStore.bubbleVisible"
+        class="absolute pointer-events-auto flex flex-wrap items-center justify-center gap-1 max-w-[calc(100vw-24px)] px-2 py-1.5 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/90 dark:border-slate-700/80 shadow-xl backdrop-blur-xl"
+        :style="quickMenuStyle"
+        @pointerdown.stop
+      >
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-lg text-xs font-medium text-white transition-colors whitespace-nowrap"
+          :class="
+            activeSpecies === 'black_cat'
+              ? 'bg-amber-600 hover:bg-amber-700'
+              : 'bg-sky-600 hover:bg-sky-700'
+          "
+          @click="handleOpenChatFromMenu"
+        >
+          与助手聊聊
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap"
+          :class="
+            activeSpecies === 'black_cat'
+              ? 'text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700'
+              : 'text-sky-700 bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700'
+          "
+          @click="handleExploreFromMenu"
+        >
+          探索好文
+        </button>
+        <span class="hidden sm:inline-block w-px h-3.5 bg-gray-200 dark:bg-slate-700 mx-0.5"></span>
+        <button
+          type="button"
+          class="px-2 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap"
+          :class="
+            activeSpecies === 'black_cat'
+              ? 'text-sky-700 bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700'
+              : 'text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700'
+          "
+          @click="handleSwitchSpecies"
+        >
+          {{ activeSpecies === 'black_cat' ? '切换白狐' : '切换黑猫' }}
+        </button>
+        <button
+          type="button"
+          class="px-2 py-1 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          @click="handleResetPosition"
+        >
+          归位
+        </button>
+        <button
+          type="button"
+          class="px-2 py-1 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          @click="handleToggleMute"
+        >
+          {{ agentStore.isMuted ? '恢复互动' : '今日静音' }}
+        </button>
+        <button
+          type="button"
+          class="px-2 py-1 rounded-lg text-xs font-medium text-gray-500 hover:text-rose-600 hover:bg-rose-50 dark:text-gray-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          @click="handleHidePet"
+        >
+          暂时隐藏
+        </button>
+      </div>
+    </transition>
+
+    <!-- 智能自适应跟随气泡卡片（支持视口边界钳位与顶边自动下翻） -->
     <transition
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="opacity-0 -translate-y-2 scale-95"
@@ -11,53 +94,50 @@
     >
       <div
         v-if="agentStore.bubbleVisible && agentStore.currentBubble"
-        class="absolute pointer-events-auto w-[330px] sm:w-[360px] max-w-[calc(100vw-2rem)] rounded-2xl p-4 shadow-2xl backdrop-blur-xl border transition-all duration-200"
+        class="absolute pointer-events-auto w-[332px] sm:w-[356px] max-w-[calc(100vw-2rem)] rounded-2xl p-4 shadow-2xl backdrop-blur-xl border transition-shadow duration-200"
         :class="bubbleThemeClasses"
-        :style="{
-          left: `${bubbleLeft}px`,
-          bottom: `${bubbleBottom}px`,
-        }"
+        :style="bubblePositionStyle"
         @mouseenter="pauseDismissTimer"
         @mouseleave="resumeDismissTimer"
+        @pointerdown.stop
       >
-        <!-- 气泡下三角形箭头 (动态对准小桌宠中心) -->
         <div
-          class="absolute -bottom-2 w-4 h-4 rotate-45 border-r border-b"
-          :class="arrowThemeClasses"
+          class="absolute w-3.5 h-3.5 rotate-45"
+          :class="bubbleFlipBelow ? ['-top-2 border-l border-t', arrowThemeClasses] : ['-bottom-2 border-r border-b', arrowThemeClasses]"
           :style="{ left: `${arrowLeft}px` }"
         ></div>
 
-        <!-- 顶部信息行：神态徽标 + 标题 + 纯文本收起按钮 -->
+        <!-- 顶部信息行 -->
         <div class="flex items-center justify-between pb-2 mb-2 border-b border-gray-100 dark:border-slate-800">
           <div class="flex items-center gap-2">
             <span
-              class="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase"
+              class="px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider"
               :class="moodBadgeClasses"
             >
               {{ moodBadgeLabel }}
             </span>
             <span class="text-xs font-semibold text-gray-800 dark:text-gray-200">
-              博客智能桌宠
+              {{ petDisplayName }}
             </span>
           </div>
           <button
             type="button"
-            class="text-xs text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-300 px-1 py-0.5 rounded transition-colors"
+            class="text-xs text-gray-400 hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-300 px-1.5 py-0.5 rounded transition-colors"
             @click="agentStore.dismissBubble()"
           >
             收起
           </button>
         </div>
 
-        <!-- 气泡核心台词 -->
+        <!-- 气泡台词 -->
         <p class="text-xs sm:text-sm text-gray-700 dark:text-gray-200 leading-relaxed mb-3">
           {{ agentStore.currentBubble.bubbleText }}
         </p>
 
-        <!-- 推荐关联文章微卡片 (如有) -->
+        <!-- 关联推荐文章微卡片 -->
         <div
           v-if="agentStore.currentBubble.relatedArticle"
-          class="mb-3 p-2.5 rounded-xl bg-gray-50/80 dark:bg-slate-800/80 border border-gray-100 dark:border-slate-700/60 hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer transition-all group"
+          class="mb-3 p-2.5 rounded-xl bg-gray-50/85 dark:bg-slate-800/85 border border-gray-100 dark:border-slate-700/60 hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer transition-all group"
           @click="handleNavigateArticle(agentStore.currentBubble.relatedArticle.id)"
         >
           <div class="flex gap-2.5 items-start">
@@ -84,7 +164,7 @@
           </div>
         </div>
 
-        <!-- 纯文本操作按钮组 (严格遵守纯文本无符号规范) -->
+        <!-- 纯文本操作按钮组 -->
         <div class="flex flex-wrap items-center justify-end gap-1.5 pt-1">
           <template v-for="(action, idx) in agentStore.currentBubble.suggestActions" :key="idx">
             <button
@@ -98,57 +178,38 @@
           </template>
         </div>
 
-        <!-- 倒计时进度条 (若 autoDismissSec > 0) -->
+        <!-- 倒计时细进度条 -->
         <div
           v-if="agentStore.currentBubble.autoDismissSec > 0"
           class="absolute bottom-0 left-0 right-0 h-[2px] bg-gray-100 dark:bg-slate-800 rounded-b-2xl overflow-hidden"
         >
           <div
-            class="h-full bg-blue-500 dark:bg-blue-400 transition-all linear"
+            class="h-full transition-all linear"
+            :class="activeSpecies === 'black_cat' ? 'bg-amber-500 dark:bg-amber-400' : 'bg-sky-500 dark:bg-sky-400'"
             :style="{ width: `${dismissProgressPercent}%` }"
           ></div>
         </div>
       </div>
     </transition>
 
-    <!-- 桌宠主体：全屏自由坐标容器 (可拖拽、自主行走、物理落体) -->
+    <!-- 透明交互热区（紧贴 64×64 双宠坐标，支持拖拽抛掷、揉头撒娇、轻戳抚摸、双击跳跃与右键菜单） -->
     <div
-      class="absolute pointer-events-auto cursor-grab active:cursor-grabbing transition-shadow"
-      :style="{
-        left: `${petX}px`,
-        top: `${petY}px`,
-        width: '80px',
-        height: '80px',
-      }"
-      @mousedown="onPetMouseDown"
-      @mouseenter="onPetMouseEnter"
-      @mouseleave="onPetMouseLeave"
-      @dblclick="onPetDblClick"
+      class="absolute pointer-events-auto touch-none"
+      :class="isDragging ? 'cursor-grabbing' : 'cursor-grab'"
+      :style="hitboxStyle"
+      @pointerdown="onPetPointerDown"
+      @pointermove="onHitboxPointerMove"
+      @mouseenter="isHovered = true"
+      @mouseleave="onHitboxMouseLeave"
+      @dblclick="onPetDoubleClick"
+      @contextmenu.prevent="toggleQuickMenu"
     >
-      <!-- 今日静音提示小徽章 -->
       <div
         v-if="agentStore.isMuted"
-        class="absolute -top-1 right-2 z-10 px-1.5 py-0.2 bg-gray-600 text-white text-[9px] rounded-full border border-white dark:border-slate-800 shadow-sm"
+        class="absolute -top-2 right-1 px-1.5 py-0.5 bg-slate-700/90 text-white text-[9px] leading-none rounded-full border border-white/80 dark:border-slate-800 shadow-sm pointer-events-none"
       >
         静音
       </div>
-
-      <!-- 灵宠发光光晕 (心情呼应) -->
-      <div
-        class="absolute inset-1 rounded-full blur-md opacity-40 transition-opacity duration-300"
-        :class="glowClasses"
-      ></div>
-
-      <!-- 灵狐桌宠视觉角色组件 -->
-      <AgentPetCharacter
-        :state="petState"
-        :mood="agentStore.petMood"
-        :facing="facingDirection"
-        :is-muted="agentStore.isMuted"
-        :wind-angle="windAngle"
-        :look-offset="lookOffset"
-        :is-petting="isPetting"
-      />
     </div>
   </div>
 </template>
@@ -156,95 +217,131 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
 import { useAgentStore } from '../../store/agent'
 import type { AgentSuggestActionVO } from '../../api/agent'
-import AgentPetCharacter from './AgentPetCharacter.vue'
-import { onWindGust, triggerWindGust } from '../../utils/wind'
+import { isDark } from '../../utils/theme'
+import { onWindGust } from '../../utils/wind'
+import { updatePetScenePresence } from '../../utils/petSceneBridge'
+import { PetPhysicsEngine } from './petPhysics'
+import { PetAIController } from './petAI'
+import { PixelPetRenderer } from './petPixelRenderer'
+import type { PixelPetSpecies } from './petPixelAtlas64'
 
 const router = useRouter()
 const agentStore = useAgentStore()
 
-// 1. 全屏坐标系统与物理引擎状态
-const petX = ref(window.innerWidth - 130)
-const petY = ref(window.innerHeight - 95)
-const facingDirection = ref<1 | -1>(-1) // 1: 面向右, -1: 面向左
-const petState = ref<'idle' | 'walk' | 'sit' | 'nap' | 'jump' | 'dragging' | 'falling'>('idle')
+const pixelCanvasRef = ref<HTMLCanvasElement | null>(null)
+const isHovered = ref(false)
+const isDragging = ref(false)
 const isPetting = ref(false)
-const windAngle = ref(0)
-const lookOffset = ref({ x: 0, y: 0 })
+const quickMenuVisible = ref(false)
 
-// 物理地平线基准
-const groundY = computed(() => Math.max(100, window.innerHeight - 95))
+// 昼夜双宠状态：白天默认头像金眸黑猫，夜晚默认青丘月白灵狐，并支持手动切换
+const manualSpecies = ref<PixelPetSpecies | null>(null)
+const activeSpecies = computed<PixelPetSpecies>(
+  () => manualSpecies.value ?? (isDark.value ? 'white_fox' : 'black_cat'),
+)
+const petDisplayName = computed(() =>
+  activeSpecies.value === 'black_cat' ? '金眸黑猫助手' : '月白灵狐助手',
+)
 
-// 2. 鼠标拖拽系统状态
-let isDragging = false
-let dragStartX = 0
-let dragStartY = 0
+// 物理引擎、场景感知 AI 与 64×64 像素精灵渲染器
+const physics = new PetPhysicsEngine()
+const ai = new PetAIController()
+const pixelRenderer = new PixelPetRenderer()
+
+const petUiX = ref(physics.state.x)
+const petUiY = ref(physics.state.y)
+const viewportW = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
+const viewportH = ref(typeof window !== 'undefined' ? window.innerHeight : 720)
+
+let animFrameId: number | null = null
+let lastFrameTime = 0
+let unregisterWind: (() => void) | null = null
+let pettingTimer: ReturnType<typeof setTimeout> | null = null
+
+// 指针拖拽状态
+let activePointerId: number | null = null
+let dragStartClientX = 0
+let dragStartClientY = 0
 let dragOffsetX = 0
 let dragOffsetY = 0
-let hasMoved = false
+let pointerMoved = false
+let lastTapTime = 0
 
-// 3. 自由落体物理循环
-let fallAnimationId: number | null = null
-let velocityY = 0
-const GRAVITY = 0.8
-const BOUNCE_RESTITUTION = 0.35
+// 揉头手势识别（鼠标在宠头区域左右来回滑动触发撒娇与 GOOD 彩蛋）
+let rubLastX = 0
+let rubLastDir = 0
+let rubReversals = 0
+let rubWindowStart = 0
+let lastRubTrigger = 0
+let stardustCooldown = 0
 
-// 4. 自主漫步 AI 调度器
-let roamingTimer: ReturnType<typeof setTimeout> | null = null
-let walkAnimationId: number | null = null
-
-// 5. 气泡倒计时管理
+// 气泡倒计时状态
 const dismissProgressPercent = ref(100)
 let dismissTimer: ReturnType<typeof setInterval> | null = null
 let remainingMs = 0
 let totalMs = 0
 let isTimerPaused = false
 
-// --- 气泡自适应坐标计算 (贴合桌宠头顶，视口边界动态防溢出) ---
-const bubbleWidth = 350
+// --- 热区、菜单与气泡自适应定位（适配 64×64 @ 2× = 128×128 画幅） ---
+const hitboxStyle = computed(() => ({
+  left: `${Math.round(petUiX.value - 54)}px`,
+  top: `${Math.round(petUiY.value - 102)}px`,
+  width: '108px',
+  height: '104px',
+}))
+
+const bubbleWidth = computed(() => Math.min(356, viewportW.value - 32))
+const bubbleFlipBelow = computed(() => petUiY.value < 320)
+
 const bubbleLeft = computed(() => {
-  // 桌宠中心 X
-  const centerPetX = petX.value + 40
-  let targetLeft = centerPetX - bubbleWidth / 2
-  // 视口边界钳位
-  const minLeft = 16
-  const maxLeft = Math.max(16, window.innerWidth - bubbleWidth - 16)
-  return Math.max(minLeft, Math.min(maxLeft, targetLeft))
+  const bw = bubbleWidth.value
+  const target = petUiX.value - bw / 2
+  return Math.max(16, Math.min(viewportW.value - bw - 16, target))
 })
 
-const bubbleBottom = computed(() => {
-  // 气泡位于小桌宠上方 12px
-  return Math.max(20, window.innerHeight - petY.value + 10)
-})
-
-// 箭头相对气泡左侧偏移 (指准桌宠中心)
-const arrowLeft = computed(() => {
-  const centerPetX = petX.value + 40
-  const rel = centerPetX - bubbleLeft.value - 8
-  return Math.max(16, Math.min(bubbleWidth - 32, rel))
-})
-
-// --- 气泡样式与主题 ---
-const bubbleThemeClasses = computed(() => 'bg-white/95 dark:bg-slate-900/95 border-gray-200/90 dark:border-slate-700/80')
-const arrowThemeClasses = computed(() => 'bg-white dark:bg-slate-900 border-gray-200/90 dark:border-slate-700/80')
-
-const glowClasses = computed(() => {
-  if (agentStore.isMuted) return 'bg-gray-400/20'
-  switch (agentStore.petMood) {
-    case 'HAPPY':
-      return 'bg-amber-400/50 dark:bg-amber-500/40'
-    case 'THINKING':
-      return 'bg-purple-500/50 dark:bg-purple-600/40'
-    case 'ENERGETIC':
-      return 'bg-sky-400/60 dark:bg-sky-500/50'
-    case 'GUIDE':
-      return 'bg-teal-400/50 dark:bg-teal-500/40'
-    default:
-      return 'bg-blue-400/40 dark:bg-blue-500/30'
+const bubblePositionStyle = computed(() => {
+  if (bubbleFlipBelow.value) {
+    return {
+      left: `${Math.round(bubbleLeft.value)}px`,
+      top: `${Math.round(petUiY.value + 16)}px`,
+    }
+  }
+  return {
+    left: `${Math.round(bubbleLeft.value)}px`,
+    bottom: `${Math.round(Math.max(20, viewportH.value - petUiY.value + 114))}px`,
   }
 })
+
+const arrowLeft = computed(() => {
+  const rel = petUiX.value - bubbleLeft.value - 7
+  return Math.max(18, Math.min(bubbleWidth.value - 32, rel))
+})
+
+const quickMenuStyle = computed(() => {
+  const menuEstWidth = 408
+  const left = Math.max(12, Math.min(viewportW.value - menuEstWidth - 12, petUiX.value - menuEstWidth / 2))
+  if (petUiY.value < 170) {
+    return {
+      left: `${Math.round(left)}px`,
+      top: `${Math.round(petUiY.value + 14)}px`,
+    }
+  }
+  return {
+    left: `${Math.round(left)}px`,
+    bottom: `${Math.round(Math.max(18, viewportH.value - petUiY.value + 112))}px`,
+  }
+})
+
+// --- 样式类 ---
+const bubbleThemeClasses = computed(
+  () => 'bg-white/95 dark:bg-slate-900/95 border-gray-200/90 dark:border-slate-700/80',
+)
+const arrowThemeClasses = computed(
+  () => 'bg-white dark:bg-slate-900 border-gray-200/90 dark:border-slate-700/80',
+)
 
 const moodBadgeClasses = computed(() => {
   switch (agentStore.petMood) {
@@ -272,11 +369,10 @@ const moodBadgeLabel = computed(() => {
     case 'GUIDE':
       return '深度研读'
     default:
-      return '随行灵宠'
+      return activeSpecies.value === 'black_cat' ? '昼猫值守' : '夜狐巡游'
   }
 })
 
-// --- 纯文本按钮样式匹配 ---
 function getActionBtnClass(actionCode: string) {
   if (actionCode === 'NAVIGATE_ARTICLE') {
     return 'bg-blue-600 hover:bg-blue-700 text-white'
@@ -284,289 +380,227 @@ function getActionBtnClass(actionCode: string) {
   if (actionCode === 'OPEN_CHAT') {
     return 'bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-blue-300'
   }
-  if (actionCode === 'MUTE_PET') {
-    return 'bg-gray-100 hover:bg-gray-200 text-gray-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-gray-400'
-  }
   return 'bg-gray-100 hover:bg-gray-200 text-gray-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-gray-400'
 }
 
-// --- 鼠标抓取与拖拽逻辑 ---
-function onPetMouseDown(e: MouseEvent) {
-  if (e.button !== 0) return // 仅响应鼠标左键
+// --- 鼠标/触摸统一交互 ---
+function onPetPointerDown(e: PointerEvent) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return
 
-  // 中断当前一切漫步与落体
-  stopWalking()
-  stopFalling()
-  clearTimeout(roamingTimer!)
+  activePointerId = e.pointerId
+  isDragging.value = true
+  pointerMoved = false
+  dragStartClientX = e.clientX
+  dragStartClientY = e.clientY
+  dragOffsetX = e.clientX - physics.state.x
+  dragOffsetY = e.clientY - physics.state.y
 
-  isDragging = true
-  hasMoved = false
-  dragStartX = e.clientX
-  dragStartY = e.clientY
-  dragOffsetX = e.clientX - petX.value
-  dragOffsetY = e.clientY - petY.value
+  physics.beginDrag()
 
-  petState.value = 'dragging'
-
-  window.addEventListener('mousemove', onPetMouseMove)
-  window.addEventListener('mouseup', onPetMouseUp)
+  window.addEventListener('pointermove', onWindowPointerMove)
+  window.addEventListener('pointerup', onWindowPointerUp)
+  window.addEventListener('pointercancel', onWindowPointerUp)
 }
 
-function onPetMouseMove(e: MouseEvent) {
-  if (!isDragging) return
-  const dist = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY)
-  if (dist > 5) {
-    hasMoved = true
+function onWindowPointerMove(e: PointerEvent) {
+  if (!isDragging.value || e.pointerId !== activePointerId) return
+  const dist = Math.hypot(e.clientX - dragStartClientX, e.clientY - dragStartClientY)
+  if (dist > 6) {
+    pointerMoved = true
+    quickMenuVisible.value = false
   }
-
-  // 坐标跟随鼠标，并在屏幕视口内部钳位
-  petX.value = Math.max(10, Math.min(window.innerWidth - 90, e.clientX - dragOffsetX))
-  petY.value = Math.max(10, Math.min(window.innerHeight - 90, e.clientY - dragOffsetY))
-}
-
-function onPetMouseUp(_e: MouseEvent) {
-  if (!isDragging) return
-  isDragging = false
-  window.removeEventListener('mousemove', onPetMouseMove)
-  window.removeEventListener('mouseup', onPetMouseUp)
-
-  if (!hasMoved) {
-    // 纯点击互动 (Poke / Pet)
-    handlePetPoke()
-    petState.value = 'idle'
-    scheduleNextRoam()
-    return
+  if (pointerMoved) {
+    physics.moveDrag(e.clientX - dragOffsetX, e.clientY - dragOffsetY)
   }
-
-  // 松手后启动物理自由落体
-  startFalling()
 }
 
-// 自由落体与碰撞反弹引擎
-function startFalling() {
-  stopFalling()
-  petState.value = 'falling'
-  velocityY = 0
+function onWindowPointerUp(e: PointerEvent) {
+  if (!isDragging.value || e.pointerId !== activePointerId) return
+  isDragging.value = false
+  activePointerId = null
 
-  function fallStep() {
-    velocityY += GRAVITY
-    petY.value += velocityY
+  window.removeEventListener('pointermove', onWindowPointerMove)
+  window.removeEventListener('pointerup', onWindowPointerUp)
+  window.removeEventListener('pointercancel', onWindowPointerUp)
 
-    if (petY.value >= groundY.value) {
-      // 触地反弹
-      petY.value = groundY.value
-      velocityY = -velocityY * BOUNCE_RESTITUTION
+  physics.endDrag(pointerMoved)
 
-      // 触地瞬间激起水波与微风涟漪 (场景互动共鸣)
-      triggerWindGust(1.2, 0)
-
-      // 弹力消退平稳站定
-      if (Math.abs(velocityY) < 1.4) {
-        petY.value = groundY.value
-        petState.value = 'idle'
-        stopFalling()
-        scheduleNextRoam()
-        return
-      }
+  if (!pointerMoved) {
+    const now = performance.now()
+    if (e.pointerType !== 'mouse' && now - lastTapTime < 300) {
+      lastTapTime = 0
+      onPetDoubleClick()
+      return
     }
-
-    fallAnimationId = requestAnimationFrame(fallStep)
-  }
-
-  fallAnimationId = requestAnimationFrame(fallStep)
-}
-
-function stopFalling() {
-  if (fallAnimationId) {
-    cancelAnimationFrame(fallAnimationId)
-    fallAnimationId = null
+    lastTapTime = now
+    handlePetClick()
+  } else {
+    ai.resetDecision(1.4)
   }
 }
 
-// --- 纯点击与抚摸互动 ---
-function handlePetPoke() {
-  isPetting.value = true
-  setTimeout(() => {
-    isPetting.value = false
-  }, 1200)
+function handlePetClick() {
+  ai.reactToPetting(physics, activeSpecies.value)
+  triggerPettingHighlight(1100)
 
   if (agentStore.isMuted) {
-    agentStore.unmutePet()
-    ElMessage.success('已恢复小灵宠提示')
+    quickMenuVisible.value = !quickMenuVisible.value
     return
   }
 
   if (agentStore.bubbleVisible) {
+    quickMenuVisible.value = false
     agentStore.openChat(agentStore.currentBubble?.contextToken)
   } else {
-    agentStore.openChat()
+    quickMenuVisible.value = !quickMenuVisible.value
   }
 }
 
-// 双击萌态小跳 (Jump)
-function onPetDblClick() {
-  if (isDragging || petState.value === 'falling') return
-  stopWalking()
-  petState.value = 'jump'
-
-  // 向上小跳
-  const startY = petY.value
-  let jumpProgress = 0
-  const jumpDuration = 450
-  const startTime = performance.now()
-
-  function jumpStep(now: number) {
-    const elapsed = now - startTime
-    jumpProgress = Math.min(1, elapsed / jumpDuration)
-    // 抛物线跳跃: sin(0 -> pi)
-    const offset = Math.sin(jumpProgress * Math.PI) * 28
-    petY.value = startY - offset
-
-    if (jumpProgress < 1) {
-      requestAnimationFrame(jumpStep)
-    } else {
-      petY.value = startY
-      petState.value = 'idle'
-      triggerWindGust(0.8, 0) // 落地轻波
-      scheduleNextRoam()
-    }
-  }
-
-  requestAnimationFrame(jumpStep)
+function triggerPettingHighlight(durationMs = 1100) {
+  isPetting.value = true
+  if (pettingTimer) clearTimeout(pettingTimer)
+  pettingTimer = setTimeout(() => {
+    isPetting.value = false
+  }, durationMs)
 }
 
-function onPetMouseEnter() {
-  // 鼠标悬停时略微放缓
-}
+function onHitboxPointerMove(e: PointerEvent) {
+  if (isDragging.value || e.pointerType !== 'mouse') return
+  const now = performance.now()
+  if (now - lastRubTrigger < 2000) return
 
-function onPetMouseLeave() {
-  lookOffset.value = { x: 0, y: 0 }
-}
+  const dx = e.clientX - rubLastX
+  if (Math.abs(dx) < 5) return
+  const dir = dx > 0 ? 1 : -1
+  rubLastX = e.clientX
 
-// 鼠标目光轻微跟随
-function onGlobalMouseMove(e: MouseEvent) {
-  if (isDragging) return
-  const centerPetX = petX.value + 40
-  const centerPetY = petY.value + 40
-  const dx = e.clientX - centerPetX
-  const dy = e.clientY - centerPetY
-  const dist = Math.hypot(dx, dy)
-
-  if (dist < 260) {
-    lookOffset.value = {
-      x: Math.max(-2, Math.min(2, (dx / 260) * 2)),
-      y: Math.max(-1.5, Math.min(1.5, (dy / 260) * 1.5)),
-    }
-  } else {
-    lookOffset.value = { x: 0, y: 0 }
-  }
-}
-
-// --- 自主漫步 AI 行为树 ---
-function scheduleNextRoam() {
-  clearTimeout(roamingTimer!)
-  if (isDragging || agentStore.chatDrawerVisible || petState.value === 'falling') return
-
-  // 4~7 秒随机决策一次行为
-  const delay = 4000 + Math.random() * 3000
-  roamingTimer = setTimeout(() => {
-    executeAiBehavior()
-  }, delay)
-}
-
-function executeAiBehavior() {
-  if (isDragging || agentStore.chatDrawerVisible || petState.value === 'falling') {
-    scheduleNextRoam()
+  if (now - rubWindowStart > 950) {
+    rubWindowStart = now
+    rubReversals = 0
+    rubLastDir = dir
     return
   }
 
-  // 行为概率分布: 45% 漫步, 25% 原地坐看, 15% 欢快小跳, 15% 打盹
-  const rand = Math.random()
-  if (rand < 0.45) {
-    startRoamingWalk()
-  } else if (rand < 0.70) {
-    petState.value = 'sit'
-    setTimeout(() => {
-      petState.value = 'idle'
-      scheduleNextRoam()
-    }, 3200)
-  } else if (rand < 0.85) {
-    onPetDblClick()
-  } else {
-    petState.value = 'nap'
-    setTimeout(() => {
-      petState.value = 'idle'
-      scheduleNextRoam()
-    }, 4500)
-  }
-}
-
-function startRoamingWalk() {
-  stopWalking()
-
-  // 在屏幕安全宽度内挑选目标 X
-  const minX = 40
-  const maxX = Math.max(minX, window.innerWidth - 130)
-  const targetX = minX + Math.random() * (maxX - minX)
-
-  // 设置面朝方向
-  facingDirection.value = targetX >= petX.value ? 1 : -1
-  petState.value = 'walk'
-
-  const startX = petX.value
-  const distance = Math.abs(targetX - startX)
-  const speed = 65 // 移动速度：65px/s (平缓自然)
-  const duration = (distance / speed) * 1000
-  const startTime = performance.now()
-
-  function walkStep(now: number) {
-    if (isDragging || petState.value === 'falling') return
-    const elapsed = now - startTime
-    const progress = Math.min(1, elapsed / duration)
-
-    petX.value = startX + (targetX - startX) * progress
-
-    if (progress < 1) {
-      walkAnimationId = requestAnimationFrame(walkStep)
-    } else {
-      petX.value = targetX
-      petState.value = 'idle'
-      scheduleNextRoam()
+  if (rubLastDir !== 0 && dir !== rubLastDir) {
+    rubReversals++
+    rubLastDir = dir
+    if (rubReversals >= 3) {
+      lastRubTrigger = now
+      rubReversals = 0
+      ai.reactToRubbing(physics, activeSpecies.value)
+      triggerPettingHighlight(1350)
     }
-  }
-
-  walkAnimationId = requestAnimationFrame(walkStep)
-}
-
-function stopWalking() {
-  if (walkAnimationId) {
-    cancelAnimationFrame(walkAnimationId)
-    walkAnimationId = null
+  } else if (rubLastDir === 0) {
+    rubLastDir = dir
   }
 }
 
-// --- 窗口重置自适应 ---
-function onWindowResize() {
-  petX.value = Math.max(16, Math.min(window.innerWidth - 100, petX.value))
-  if (petState.value !== 'falling' && !isDragging) {
-    petY.value = groundY.value
+function onHitboxMouseLeave() {
+  isHovered.value = false
+  rubReversals = 0
+  rubLastDir = 0
+}
+
+function onPetDoubleClick() {
+  if (isDragging.value) return
+  quickMenuVisible.value = false
+  if (physics.state.underwater) {
+    physics.state.vy = -220
+    physics.spawnParticle('sparkle', 0, -68)
+  } else {
+    physics.triggerJump(physics.state.facing * 50, 470, 'jump')
+    physics.spawnParticle('sparkle', physics.state.facing * 12, -74)
+  }
+  ai.resetDecision(1.5)
+}
+
+function toggleQuickMenu() {
+  if (agentStore.bubbleVisible) return
+  quickMenuVisible.value = !quickMenuVisible.value
+}
+
+function onGlobalPointerDown() {
+  if (quickMenuVisible.value) {
+    quickMenuVisible.value = false
   }
 }
 
-// --- 场景感知：风场共鸣监听 ---
-let unregisterWind: (() => void) | null = null
+function onGlobalMouseMove(e: MouseEvent) {
+  physics.setLookTarget(e.clientX, e.clientY, !isDragging.value)
+}
 
-// --- 气泡倒计时管理 ---
+// --- 快捷纯文本菜单操作 ---
+function handleOpenChatFromMenu() {
+  quickMenuVisible.value = false
+  agentStore.openChat(agentStore.currentBubble?.contextToken)
+}
+
+function handleExploreFromMenu() {
+  quickMenuVisible.value = false
+  agentStore.triggerExploreRecommend()
+}
+
+function handleSwitchSpecies() {
+  quickMenuVisible.value = false
+  const next: PixelPetSpecies = activeSpecies.value === 'black_cat' ? 'white_fox' : 'black_cat'
+  manualSpecies.value = next
+  physics.applySquash(1.22, 0.82)
+  physics.spawnTransformPoof(next === 'white_fox')
+  physics.showMicroThought(next === 'black_cat' ? 'GOOD' : '月白灵狐登场', 2.0)
+}
+
+function handleResetPosition() {
+  quickMenuVisible.value = false
+  physics.resetToHomeCorner()
+  ai.resetDecision(2.0)
+}
+
+function handleToggleMute() {
+  quickMenuVisible.value = false
+  if (agentStore.isMuted) {
+    agentStore.unmutePet()
+    ElMessage.success(`已恢复${petDisplayName.value}互动提示`)
+  } else {
+    agentStore.setMuteToday()
+    ElMessage.info(`已开启今日静音，${petDisplayName.value}将安静蜷睡不再主动弹窗`)
+  }
+}
+
+function handleHidePet() {
+  quickMenuVisible.value = false
+  agentStore.hidePet()
+  ElMessage.info('已暂时隐藏桌面灵宠，可随时在右下角重新唤出')
+}
+
+// --- 气泡倒计时与操作响应 ---
 watch(
   [() => agentStore.bubbleVisible, () => agentStore.currentBubble],
   ([visible, bubble]) => {
     stopDismissTimer()
+    if (visible) {
+      quickMenuVisible.value = false
+    }
     if (visible && bubble && bubble.autoDismissSec > 0) {
       startDismissTimer(bubble.autoDismissSec)
     }
   },
   { deep: true },
 )
+
+watch(
+  () => agentStore.moodSignalSeq,
+  () => {
+    ai.reactToAgentEvent(physics, agentStore.petMood, activeSpecies.value)
+  },
+)
+
+// 昼夜主题切换时自动还原对应主宠（白昼金眸黑猫 / 夜晚月白灵狐）
+watch(isDark, (dark) => {
+  manualSpecies.value = null
+  physics.applySquash(1.2, 0.84)
+  physics.spawnTransformPoof(dark)
+  physics.showMicroThought(dark ? '月白灵狐巡夜' : '黑猫值班 GOOD', 2.1)
+})
 
 function startDismissTimer(seconds: number) {
   totalMs = seconds * 1000
@@ -602,19 +636,16 @@ function resumeDismissTimer() {
   isTimerPaused = false
 }
 
-// 导航到文章
 function handleNavigateArticle(articleId?: number) {
   if (!articleId) return
   agentStore.dismissBubble()
   router.push(`/article/${articleId}`)
 }
 
-// 处理气泡上的操作按钮
 function handleAction(action: AgentSuggestActionVO) {
   switch (action.actionCode) {
     case 'NAVIGATE_ARTICLE': {
-      const articleId = action.payload?.articleId
-      handleNavigateArticle(articleId)
+      handleNavigateArticle(action.payload?.articleId)
       break
     }
     case 'OPEN_CHAT': {
@@ -645,45 +676,112 @@ function handleAction(action: AgentSuggestActionVO) {
   }
 }
 
-// 监听卦象/思考神态 (起卦时小桌宠好奇转身靠近观摩)
-watch(
-  () => agentStore.petMood,
-  (newMood) => {
-    if (newMood === 'THINKING' && !isDragging) {
-      // 起卦时，面向中央并停步端详
-      facingDirection.value = petX.value > window.innerWidth / 2 ? -1 : 1
-      petState.value = 'sit'
-    } else if (newMood === 'HAPPY' && !isDragging) {
-      // 出吉卦时欢快小跳
-      onPetDblClick()
-    }
-  },
-)
+// --- Canvas 尺寸维护与 60fps 主循环 ---
+function syncCanvasSize() {
+  const canvas = pixelCanvasRef.value
+  if (!canvas) return
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  viewportW.value = window.innerWidth
+  viewportH.value = window.innerHeight
+  canvas.width = Math.floor(viewportW.value * dpr)
+  canvas.height = Math.floor(viewportH.value * dpr)
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.imageSmoothingEnabled = false
+  }
+  physics.clampToViewport()
+}
+
+function tick(now: number) {
+  animFrameId = requestAnimationFrame(tick)
+
+  if (document.hidden) {
+    lastFrameTime = now
+    return
+  }
+
+  const dt = lastFrameTime ? (now - lastFrameTime) / 1000 : 0.016
+  lastFrameTime = now
+
+  const holdStillForUI =
+    agentStore.bubbleVisible || agentStore.chatDrawerVisible || quickMenuVisible.value
+
+  const currentSpecies = activeSpecies.value
+  ai.step(Math.min(0.045, dt), physics, {
+    isMuted: agentStore.isMuted,
+    holdStillForUI,
+    species: currentSpecies,
+  })
+  physics.step(dt, agentStore.petMood)
+
+  // 夜晚月白灵狐快跑或潜泳时在尾梢洒出微光星尘
+  stardustCooldown = Math.max(0, stardustCooldown - dt)
+  if (
+    currentSpecies === 'white_fox' &&
+    isDark.value &&
+    !agentStore.isMuted &&
+    stardustCooldown <= 0 &&
+    Math.hypot(physics.state.vx, physics.state.vy) > 65
+  ) {
+    physics.spawnParticle('stardust', -physics.state.facing * 26, -34)
+    stardustCooldown = 0.24
+  }
+
+  const nextX = physics.state.x
+  const nextY = physics.state.y
+  if (Math.abs(nextX - petUiX.value) > 0.25) petUiX.value = nextX
+  if (Math.abs(nextY - petUiY.value) > 0.25) petUiY.value = nextY
+
+  const ctx = pixelCanvasRef.value?.getContext('2d')
+  if (ctx) {
+    pixelRenderer.render(ctx, viewportW.value, viewportH.value, physics.state, {
+      species: currentSpecies,
+      mood: agentStore.petMood,
+      isNight: isDark.value,
+      isMuted: agentStore.isMuted,
+      isPetting: isPetting.value,
+      isHovered: isHovered.value,
+      suppressMicroThought: agentStore.bubbleVisible || quickMenuVisible.value,
+    })
+  }
+}
 
 onMounted(() => {
-  petY.value = groundY.value
-  window.addEventListener('resize', onWindowResize)
+  syncCanvasSize()
+  window.addEventListener('resize', syncCanvasSize)
   window.addEventListener('mousemove', onGlobalMouseMove, { passive: true })
+  window.addEventListener('pointerdown', onGlobalPointerDown)
 
-  // 场景共鸣：监听风场微动
   unregisterWind = onWindGust((strength, dirX) => {
-    windAngle.value = Math.max(-25, Math.min(25, dirX * strength * 20))
-    setTimeout(() => {
-      windAngle.value = 0
-    }, 800)
+    physics.applyWindGust(strength, dirX)
   })
 
-  // 启动自主漫步 AI
-  scheduleNextRoam()
+  lastFrameTime = performance.now()
+  animFrameId = requestAnimationFrame(tick)
 })
 
 onUnmounted(() => {
   stopDismissTimer()
-  stopWalking()
-  stopFalling()
-  clearTimeout(roamingTimer!)
-  window.removeEventListener('resize', onWindowResize)
+  if (pettingTimer) clearTimeout(pettingTimer)
+  if (animFrameId !== null) {
+    cancelAnimationFrame(animFrameId)
+    animFrameId = null
+  }
+  window.removeEventListener('resize', syncCanvasSize)
   window.removeEventListener('mousemove', onGlobalMouseMove)
+  window.removeEventListener('pointerdown', onGlobalPointerDown)
+  window.removeEventListener('pointermove', onWindowPointerMove)
+  window.removeEventListener('pointerup', onWindowPointerUp)
+  window.removeEventListener('pointercancel', onWindowPointerUp)
   if (unregisterWind) unregisterWind()
+  updatePetScenePresence({
+    active: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    inWater: false,
+  })
 })
 </script>

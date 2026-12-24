@@ -76,7 +76,7 @@
       <select
         v-model="statusFilter"
         class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-        @change="fetchData"
+        @change="onStatusFilterChange"
       >
         <option value="">全部状态</option>
         <option value="true">已发布</option>
@@ -1003,7 +1003,8 @@ import { downloadArticleAsMarkdown } from '../../utils/markdownExport'
 import { getAllFilesFromDataTransfer } from '../../utils/dragDrop'
 import { hasUnresolvedLocalImages } from '../../utils/markdownParser'
 import { restoreAndCreateArticleFromZip, type RestoreAndCreateResult } from '../../utils/markdownRestore'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus/es/components/message/index'
+import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 import { UploadFilled, Document, Close, Check, WarningFilled, ArrowDown, FolderChecked, RefreshRight, Picture, Paperclip } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -1436,6 +1437,12 @@ async function handleConfirmBatchTags() {
 }
 
 function onCategoryFilterChange() {
+  page.value = 1
+  selectedArticleIds.value = []
+  fetchData()
+}
+
+function onStatusFilterChange() {
   page.value = 1
   selectedArticleIds.value = []
   fetchData()
