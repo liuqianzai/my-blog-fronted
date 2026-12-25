@@ -8,7 +8,7 @@
         </span>
       </div>
 
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-text-main tracking-tight">
+      <h1 class="font-display-serif text-3xl sm:text-4xl font-extrabold text-text-main tracking-tight">
         {{ category?.name || (loadingHeader ? '加载中…' : '未找到该分类') }}
       </h1>
 
@@ -23,15 +23,15 @@
           :key="tag.id"
           role="button"
           tabindex="0"
-          class="category-tag-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer select-none"
+          class="tag-pill category-tag-chip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer select-none"
           :class="{ 'is-selected': isTagSelected(tag.id) }"
-          :style="getTagChipStyle(tag)"
+          :style="{ '--tag-color': tag.color || '#2B5BB8' }"
           @click="toggleTag(tag.id)"
           @keydown.enter.prevent="toggleTag(tag.id)"
           @keydown.space.prevent="toggleTag(tag.id)"
         >
           <span>{{ tag.name }}</span>
-          <span class="tag-count text-[10px] opacity-75">{{ tag.articleCount }}</span>
+          <span class="tag-count text-[10px] opacity-75 num-tabular">{{ tag.articleCount }}</span>
         </span>
       </div>
     </header>
@@ -118,8 +118,8 @@
               <span
                 v-for="tag in art.tags.slice(0, 4)"
                 :key="tag.id"
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                :style="{ background: tag.color + '1c', color: tag.color }"
+                class="tag-pill px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                :style="{ '--tag-color': tag.color || '#2B5BB8' }"
               >
                 {{ tag.name }}
               </span>
@@ -218,23 +218,6 @@ function parseTagIdsQuery(raw: unknown): number[] {
 
 function isTagSelected(tagId: number): boolean {
   return selectedTagIds.value.includes(tagId)
-}
-
-function getTagChipStyle(tag: CategoryTagVO) {
-  const color = tag.color || '#315fbd'
-  if (isTagSelected(tag.id)) {
-    return {
-      background: color,
-      color: '#ffffff',
-      borderColor: color,
-      boxShadow: `0 6px 18px ${color}40`,
-    }
-  }
-  return {
-    background: `${color}18`,
-    color,
-    borderColor: `${color}30`,
-  }
 }
 
 function formatDate(time?: string) {

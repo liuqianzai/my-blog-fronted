@@ -1,15 +1,19 @@
 <template>
-  <div class="about-page">
-    <h1>关于我</h1>
-    <div class="about-content md-preview-transparent">
-      <MdPreview
-        :editorId="'about-page-preview'"
-        :modelValue="aboutMarkdown"
-        :theme="theme"
-        :codeFoldable="true"
-        :autoFoldThreshold="500"
-        :showCodeRowNumber="true"
-      />
+  <div class="about-page max-w-[820px] mx-auto py-8 px-1 sm:px-2">
+    <div class="reading-surface p-6 sm:p-10">
+      <h1 class="font-display-serif text-3xl sm:text-4xl font-extrabold text-text-main pb-5 mb-6 border-b border-gray-200/70 dark:border-slate-700/60">
+        关于我
+      </h1>
+      <div class="about-content md-preview-transparent">
+        <MdPreview
+          :editorId="'about-page-preview'"
+          :modelValue="aboutMarkdown"
+          :theme="theme"
+          :codeFoldable="true"
+          :autoFoldThreshold="500"
+          :showCodeRowNumber="true"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -43,19 +47,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.about-page {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 40px 0;
-}
-
-.about-page h1 {
-  font-size: 2rem;
-  font-weight: 850;
-  color: var(--ink, #172033);
-  margin-bottom: 28px;
-}
-
 .md-preview-transparent :deep(.md-editor) {
   background-color: transparent !important;
   --md-bk-color: transparent !important;

@@ -1,128 +1,130 @@
 <template>
-  <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8" v-if="article">
-    <div class="flex flex-col lg:flex-row gap-8 lg:gap-10 items-start justify-center">
-      <!-- 主内容区域：大幅拓宽，消除狭窄局促感 -->
-      <main class="flex-1 min-w-0 max-w-4xl xl:max-w-5xl w-full">
-        <!-- 文章头部元数据 -->
-        <div class="mb-8">
-          <img
-            v-if="article.cover"
-            :src="article.cover"
-            class="w-full rounded-2xl mb-6 object-cover h-64 sm:h-80 md:h-96 xl:h-[420px] shadow-sm"
-            :alt="article.title"
-          />
-          <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-text-main leading-tight tracking-tight">
-            {{ article.title }}
-          </h1>
-          <div class="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm text-text-sub">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <span>发布于 {{ article.createTime?.slice(0, 10) }}</span>
-              <span v-if="showUpdateDate">更新于 {{ article.updateTime?.slice(0, 10) }}</span>
-              <span>约 {{ readingStats.wordCount }} 字</span>
-              <span>预计阅读 {{ readingStats.minutes }} 分钟</span>
-              <span>{{ article.viewCount }} 阅读</span>
-              <router-link
-                v-if="article.category"
-                :to="`/categories/${article.category.id}`"
-                class="font-medium text-primary hover:underline no-underline"
-              >
-                {{ article.category.name }}
-              </router-link>
-              <span
-                v-if="article.status === false"
-                class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-              >
-                草稿预览
-              </span>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                @click="copyArticleLink"
-                class="px-3 py-1 rounded-full text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:text-primary hover:border-primary/50 transition"
-              >
-                复制链接
-              </button>
-              <router-link
-                v-if="auth.isAuthenticated"
-                :to="`/admin/articles/${article.id}/edit`"
-                class="px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-primary border border-blue-200/70 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-950/80 transition no-underline"
-              >
-                编辑文章
-              </router-link>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-2 mt-4" v-if="article.tags?.length">
-            <router-link
-              v-for="tag in article.tags"
-              :key="tag.id"
-              :to="{ path: '/', query: { tagId: String(tag.id) } }"
-              class="px-3 py-1 rounded-full text-xs font-semibold no-underline hover:opacity-85 transition"
-              :style="{ color: tag.color, background: tag.color + '18' }"
-            >
-              {{ tag.name }}
-            </router-link>
-          </div>
-        </div>
-
-        <!-- 正文区域：完全透明融入背景，彻底消除黑框，支持点击正文图片灯箱放大 -->
-        <div class="article-preview-container" @click="handleArticleContentClick">
-          <MdPreview
-            :key="previewKey"
-            :editorId="editorId"
-            :modelValue="article.content || ''"
-            :theme="theme"
-            :codeFoldable="true"
-            :autoFoldThreshold="500"
-            :showCodeRowNumber="true"
-            :mdHeadingId="customMdHeadingId"
-            @onGetCatalog="handleGetCatalog"
-          />
-        </div>
-
-        <!-- 文章附件专属下载面板（当正文检测到附件资源时显示） -->
-        <div v-if="articleAttachments.length > 0" class="mt-8 p-5 rounded-2xl bg-gray-50/80 dark:bg-gray-800/50 border border-gray-200/80 dark:border-gray-700/80 space-y-3">
-          <div class="flex items-center justify-between border-b border-gray-200/60 dark:border-gray-700/60 pb-2.5">
-            <div class="flex items-center gap-2 text-sm font-bold text-gray-800 dark:text-gray-100">
-              <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-              </svg>
-              <span>文章附件下载（{{ articleAttachments.length }}）</span>
-            </div>
-            <span class="text-xs text-text-sub">点击即可直接下载或打开相关资源</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div
-              v-for="(att, idx) in articleAttachments"
-              :key="idx"
-              class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 hover:border-primary/40 transition group shadow-xs"
-            >
-              <div class="flex items-center gap-2.5 min-w-0 mr-2">
-                <span class="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 uppercase tracking-wider" :class="getExtBadgeClass(att.ext)">
-                  {{ att.ext || 'FILE' }}
-                </span>
-                <span class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate" :title="att.name">
-                  {{ att.name }}
+  <div class="max-w-7xl mx-auto py-6 sm:py-8 px-2 sm:px-6 lg:px-8" v-if="article">
+    <div class="flex flex-col lg:flex-row gap-8 lg:gap-9 items-start justify-center">
+      <!-- 主内容区域：收束至黄金阅读行宽 (max-w-[820px]) 并套用微透宣纸纸面容器，隔离背景水景保证长文可读性 -->
+      <main class="flex-1 min-w-0 max-w-[820px] w-full">
+        <div class="reading-surface p-5 sm:p-8 lg:p-10">
+          <!-- 文章头部元数据 -->
+          <div class="mb-8 pb-6 border-b border-gray-200/70 dark:border-slate-700/60">
+            <img
+              v-if="article.cover"
+              :src="article.cover"
+              class="w-full rounded-2xl mb-6 object-cover h-56 sm:h-72 md:h-80 shadow-sm"
+              :alt="article.title"
+            />
+            <h1 class="font-display-serif text-2xl sm:text-4xl font-extrabold text-text-main leading-snug tracking-tight">
+              {{ article.title }}
+            </h1>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs sm:text-sm text-text-sub num-tabular">
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span>发布于 {{ article.createTime?.slice(0, 10) }}</span>
+                <span v-if="showUpdateDate">更新于 {{ article.updateTime?.slice(0, 10) }}</span>
+                <span>约 {{ readingStats.wordCount }} 字</span>
+                <span>预计阅读 {{ readingStats.minutes }} 分钟</span>
+                <span>{{ article.viewCount }} 阅读</span>
+                <router-link
+                  v-if="article.category"
+                  :to="`/categories/${article.category.id}`"
+                  class="font-semibold text-primary hover:underline no-underline"
+                >
+                  {{ article.category.name }}
+                </router-link>
+                <span
+                  v-if="article.status === false"
+                  class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+                >
+                  草稿预览
                 </span>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+
+              <div class="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  @click="downloadAttachment(att)"
-                  class="px-2.5 py-1 text-xs rounded-lg bg-primary text-white font-medium hover:bg-primary/90 transition shadow-xs"
-                >
-                  下载
-                </button>
-                <button
-                  type="button"
-                  @click="copyAttachmentUrl(att.url)"
-                  class="px-2 py-1 text-xs rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
-                  title="复制链接"
+                  @click="copyArticleLink"
+                  class="px-3 py-1 rounded-full text-xs font-medium border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:text-primary hover:border-primary/50 transition"
                 >
                   复制链接
                 </button>
+                <router-link
+                  v-if="auth.isAuthenticated"
+                  :to="`/admin/articles/${article.id}/edit`"
+                  class="px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-primary border border-blue-200/70 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-950/80 transition no-underline"
+                >
+                  编辑文章
+                </router-link>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 mt-4" v-if="article.tags?.length">
+              <router-link
+                v-for="tag in article.tags"
+                :key="tag.id"
+                :to="{ path: '/', query: { tagId: String(tag.id) } }"
+                class="tag-pill px-3 py-1 rounded-full text-xs font-semibold no-underline hover:opacity-85 transition"
+                :style="{ '--tag-color': tag.color || '#2B5BB8' }"
+              >
+                {{ tag.name }}
+              </router-link>
+            </div>
+          </div>
+
+          <!-- 正文区域：支持点击正文图片灯箱放大 -->
+          <div class="article-preview-container" @click="handleArticleContentClick">
+            <MdPreview
+              :key="previewKey"
+              :editorId="editorId"
+              :modelValue="article.content || ''"
+              :theme="theme"
+              :codeFoldable="true"
+              :autoFoldThreshold="500"
+              :showCodeRowNumber="true"
+              :mdHeadingId="customMdHeadingId"
+              @onGetCatalog="handleGetCatalog"
+            />
+          </div>
+
+          <!-- 文章附件专属下载面板（当正文检测到附件资源时显示） -->
+          <div v-if="articleAttachments.length > 0" class="mt-8 p-5 rounded-2xl bg-gray-50/80 dark:bg-slate-800/60 border border-gray-200/80 dark:border-slate-700/80 space-y-3">
+            <div class="flex items-center justify-between border-b border-gray-200/60 dark:border-slate-700/60 pb-2.5">
+              <div class="flex items-center gap-2 text-sm font-bold text-gray-800 dark:text-gray-100">
+                <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                </svg>
+                <span>文章附件下载（{{ articleAttachments.length }}）</span>
+              </div>
+              <span class="text-xs text-text-sub">点击即可直接下载或打开相关资源</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div
+                v-for="(att, idx) in articleAttachments"
+                :key="idx"
+                class="flex items-center justify-between p-3 rounded-xl bg-white dark:bg-slate-900 border border-gray-100 dark:border-slate-800 hover:border-primary/40 transition group shadow-xs"
+              >
+                <div class="flex items-center gap-2.5 min-w-0 mr-2">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 uppercase tracking-wider" :class="getExtBadgeClass(att.ext)">
+                    {{ att.ext || 'FILE' }}
+                  </span>
+                  <span class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate" :title="att.name">
+                    {{ att.name }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    @click="downloadAttachment(att)"
+                    class="px-2.5 py-1 text-xs rounded-lg bg-primary text-white font-medium hover:bg-primary/90 transition shadow-xs"
+                  >
+                    下载
+                  </button>
+                  <button
+                    type="button"
+                    @click="copyAttachmentUrl(att.url)"
+                    class="px-2 py-1 text-xs rounded-lg border border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                    title="复制链接"
+                  >
+                    复制链接
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -245,17 +247,17 @@
       </main>
 
       <!-- 桌面端侧边大纲目录导航 -->
-      <aside v-if="catalogList.length" class="hidden lg:block w-72 xl:w-80 shrink-0 sticky top-24 self-start">
+      <aside v-if="catalogList.length" class="hidden lg:block w-64 xl:w-72 shrink-0 sticky top-24 self-start">
         <div class="glass-card rounded-2xl p-5 max-h-[calc(100vh-8rem)] flex flex-col shadow-sm">
           <!-- 侧边栏标题与进度 -->
-          <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 dark:border-gray-800 shrink-0">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 dark:border-slate-800 shrink-0">
             <div class="flex items-center gap-2 font-bold text-sm text-text-main">
               <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h14" />
               </svg>
               <span>文章目录</span>
             </div>
-            <span class="text-xs text-text-sub font-mono font-medium">{{ readProgress }}%</span>
+            <span class="text-xs text-text-sub font-mono num-tabular font-medium">{{ readProgress }}%</span>
           </div>
 
           <!-- 目录列表 -->

@@ -1,29 +1,41 @@
 <template>
-  <div class="friends-page">
-    <h1 class="page-title">友情链接</h1>
-    <p class="page-desc">感谢以下朋友的博客和站点</p>
+  <div class="friends-page max-w-4xl mx-auto py-8 px-1 sm:px-2">
+    <h1 class="font-display-serif text-3xl sm:text-4xl font-extrabold text-text-main">友情链接</h1>
+    <p class="mt-2 text-sm text-text-sub">感谢以下朋友的博客和站点</p>
 
-    <div v-if="loading" class="loading-state">加载中…</div>
+    <div v-if="loading" class="friends-grid">
+      <div
+        v-for="n in 6"
+        :key="n"
+        class="glass-card rounded-2xl p-4 flex items-center gap-3.5 animate-pulse"
+      >
+        <div class="w-12 h-12 rounded-xl bg-gray-200/80 dark:bg-slate-700/80 shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="h-4 w-24 rounded bg-gray-200/80 dark:bg-slate-700/80"></div>
+          <div class="h-3 w-full rounded bg-gray-200/70 dark:bg-slate-700/60"></div>
+        </div>
+      </div>
+    </div>
 
-    <div v-else class="friends-grid">
-        <a
-          v-for="link in links"
-          :key="link.id"
-          :href="formatUrl(link.url)"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="friend-card"
-        >
-        <img v-if="link.avatar" :src="link.avatar" class="friend-avatar" :alt="link.name" />
+    <div v-else-if="links.length" class="friends-grid">
+      <a
+        v-for="link in links"
+        :key="link.id"
+        :href="formatUrl(link.url)"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="friend-card glass-card group"
+      >
+        <img v-if="link.avatar" :src="link.avatar" class="friend-avatar" :alt="link.name" loading="lazy" />
         <div v-else class="friend-avatar-placeholder">{{ link.name[0] }}</div>
-        <div class="friend-info">
-          <h3>{{ link.name }}</h3>
+        <div class="friend-info min-w-0">
+          <h3 class="group-hover:text-primary transition-colors truncate">{{ link.name }}</h3>
           <p v-if="link.description">{{ link.description }}</p>
         </div>
       </a>
     </div>
 
-    <div v-if="!loading && !links.length" class="empty-state">暂无友链</div>
+    <div v-else class="glass-card rounded-2xl empty-state mt-8">暂无友链</div>
   </div>
 </template>
 
@@ -59,29 +71,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.friends-page {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 40px 0;
-}
-
-.page-title {
-  font-size: 2rem;
-  font-weight: 850;
-  color: var(--ink);
-}
-
-.page-desc {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
 .friends-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 16px;
-  margin-top: 32px;
+  margin-top: 28px;
 }
 
 .friend-card {
@@ -89,17 +83,16 @@ onMounted(async () => {
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border-radius: 16px;
-  background: var(--paper);
-  border: 1px solid var(--soft-line);
+  border-radius: var(--radius-card);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .friend-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(23, 32, 51, 0.08);
+  transform: translateY(-3px);
+  border-color: var(--brand);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
 }
 
 .friend-avatar {
@@ -115,7 +108,7 @@ onMounted(async () => {
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #315fbd, #0f9f8f);
+  background: linear-gradient(135deg, var(--brand, #2b5bb8), var(--brand-accent, #0f9f8f));
   color: #fff;
   display: flex;
   align-items: center;
@@ -141,7 +134,6 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-.loading-state,
 .empty-state {
   text-align: center;
   padding: 60px 0;

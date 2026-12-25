@@ -1,7 +1,9 @@
 <template>
-  <div class="page-view" v-loading="loading">
-    <div v-if="page">
-      <h1>{{ page.title }}</h1>
+  <div class="page-view max-w-[820px] mx-auto py-8 px-1 sm:px-2" v-loading="loading">
+    <div v-if="page" class="reading-surface p-6 sm:p-10">
+      <h1 class="font-display-serif text-3xl sm:text-4xl font-extrabold text-text-main pb-5 mb-6 border-b border-gray-200/70 dark:border-slate-700/60">
+        {{ page.title }}
+      </h1>
       <div class="page-content md-preview-transparent">
         <MdPreview
           :key="`${page.id}-${page.updateTime || ''}`"
@@ -14,7 +16,7 @@
         />
       </div>
     </div>
-    <div v-else-if="!loading" class="empty-state">页面不存在</div>
+    <div v-else-if="!loading" class="glass-card rounded-2xl empty-state">页面不存在</div>
   </div>
 </template>
 
@@ -71,19 +73,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-view {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 40px 0;
-}
-
-.page-view h1 {
-  font-size: 2rem;
-  font-weight: 850;
-  color: var(--ink, #172033);
-  margin-bottom: 28px;
-}
-
 .md-preview-transparent :deep(.md-editor) {
   background-color: transparent !important;
   --md-bk-color: transparent !important;
@@ -106,6 +95,6 @@ onMounted(() => {
 .empty-state {
   text-align: center;
   padding: 80px 0;
-  color: var(--muted, #68758a);
+  color: var(--muted, #64748b);
 }
 </style>

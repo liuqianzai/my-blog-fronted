@@ -31,7 +31,7 @@
                 :compact="true"
                 :auto-focus="true"
                 placeholder="输入关键词，或键入 /type: 选分类、/tag: 选标签"
-                @submit="goToFullSearch"
+                @submit="handleSearchSubmit"
                 @filter-change="triggerImmediateSearch"
                 @clear="resetSearch"
               />
@@ -367,6 +367,17 @@ function goToFullSearch() {
   router.push({ path: '/', query })
 }
 
+function handleSearchSubmit() {
+  if (results.value.length > 0) {
+    const target = results.value[activeIndex.value]
+    if (target) {
+      navigateToArticle(target)
+      return
+    }
+  }
+  goToFullSearch()
+}
+
 function handleModalKeydown(e: KeyboardEvent) {
   // 若表达式候选下拉正处于展开状态，按键优先由 ExpressionSearchBar 处理
   if (searchBarRef.value?.isDropdownOpen) {
@@ -384,12 +395,9 @@ function handleModalKeydown(e: KeyboardEvent) {
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
     activeIndex.value = (activeIndex.value - 1 + results.value.length) % results.value.length
-  } else if (e.key === 'Enter') {
+  } else if (e.key === 'Enter' && (e.target as HTMLElement | null)?.tagName !== 'INPUT') {
     e.preventDefault()
-    const target = results.value[activeIndex.value]
-    if (target) {
-      navigateToArticle(target)
-    }
+    handleSearchSubmit()
   }
 }
 
