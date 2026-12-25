@@ -157,7 +157,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { useAuthStore } from '../../store/auth'
 import { themeMode, setThemeMode } from '../../utils/theme'
@@ -167,6 +167,7 @@ useHead({
   title: () => `管理后台登录 · ${getConfigValue('site_title', "Liu Yang's Blog")}`,
 })
 
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const form = ref({ username: '', password: '' })
@@ -178,7 +179,17 @@ async function handleLogin() {
   loading.value = true
   try {
     await auth.login(form.value)
-    router.push('/admin')
+    const rawRedirect = Array.isArray(route.query.redirect)
+      ? route.query.redirect[0]
+      : route.query.redirect
+    const safeRedirect =
+      rawRedirect &&
+      typeof rawRedirect === 'string' &&
+      rawRedirect.startsWith('/') &&
+      !rawRedirect.startsWith('//')
+        ? rawRedirect
+        : '/admin'
+    router.push(safeRedirect)
   } catch (e: any) {
     error.value = e.message || '登录失败，请检查账号密码'
   } finally {

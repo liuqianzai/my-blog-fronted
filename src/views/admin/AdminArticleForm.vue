@@ -310,7 +310,7 @@
         </div>
       </div>
 
-      <div class="flex gap-4">
+      <div class="flex flex-wrap gap-4 items-center">
         <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
           <input type="checkbox" v-model="form.isTop" />
           置顶
@@ -319,15 +319,30 @@
           <input type="checkbox" v-model="form.status" />
           发布
         </label>
+        <label
+          v-if="!isEdit"
+          class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer"
+          title="文章创建成功后自动打包下载包含图片与附件的本地留档 ZIP"
+        >
+          <input type="checkbox" v-model="autoExportZipOnCreate" />
+          发布后自动下载留档包
+        </label>
       </div>
 
-      <div class="flex gap-2">
-        <button type="submit" class="bg-primary text-white px-6 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition">
-          {{ isEdit ? '保存' : '发布' }}
+      <div class="flex items-center gap-3">
+        <button
+          type="submit"
+          :disabled="isSubmitting"
+          class="bg-primary text-white px-6 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {{ isSubmitting ? (isEdit ? '保存中...' : '发布中...') : (isEdit ? '保存' : '发布') }}
         </button>
         <router-link to="/admin/articles" class="px-6 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
           取消
         </router-link>
+        <span v-if="hasUnsavedChanges" class="text-xs text-amber-600 dark:text-amber-400">
+          有未保存更改（支持 Ctrl+S 快捷保存）
+        </span>
       </div>
     </form>
 
@@ -541,7 +556,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { ElMessage } from 'element-plus/es/components/message/index'
 import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 import { getAdminArticleDetail, createArticle, updateArticle } from '../../api/article'
@@ -716,6 +731,13 @@ function onWindowGlobalDragLeave(e: DragEvent) {
 function onWindowGlobalKeyDown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     resetPageDrag()
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    if (!isSubmitting.value) {
+      handleSubmit()
+    }
   }
 }
 
@@ -1352,6 +1374,52 @@ async function handleQuickCreateCatSubmit() {
 
 const tags = ref<any[]>([])
 const articleCreateTime = ref('')
+const isSubmitting = ref(false)
+const autoExportZipOnCreate = ref(true)
+const savedSnapshot = ref('')
+const skipLeaveGuard = ref(false)
+
+function serializeFormSnapshot(): string {
+  return JSON.stringify({
+    title: form.value.title,
+    summary: form.value.summary,
+    content: form.value.content,
+    cover: form.value.cover,
+    categoryId: form.value.categoryId ?? null,
+    tagIds: [...form.value.tagIds].sort((a, b) => a - b),
+    isTop: form.value.isTop,
+    status: form.value.status,
+  })
+}
+
+function markFormSavedSnapshot() {
+  savedSnapshot.value = serializeFormSnapshot()
+}
+
+const hasUnsavedChanges = computed(() => {
+  if (!savedSnapshot.value) return false
+  return serializeFormSnapshot() !== savedSnapshot.value
+})
+
+function handleBeforeUnload(e: BeforeUnloadEvent) {
+  if (!hasUnsavedChanges.value || skipLeaveGuard.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+onBeforeRouteLeave(async () => {
+  if (!hasUnsavedChanges.value || skipLeaveGuard.value) return true
+  try {
+    await ElMessageBox.confirm('当前文章有尚未保存的更改，确定要离开此页面吗？', '未保存更改提醒', {
+      type: 'warning',
+      confirmButtonText: '确认离开',
+      cancelButtonText: '继续编辑',
+    })
+    return true
+  } catch {
+    return false
+  }
+})
 
 async function fetchData() {
   const [cats, t] = await Promise.all([getCategories(), getTags()])
@@ -1361,6 +1429,7 @@ async function fetchData() {
   if (isEdit.value) {
     const article = await getAdminArticleDetail(Number(route.params.id))
     articleCreateTime.value = article.createTime || ''
+    isRestoringDraft.value = true
     form.value = {
       title: article.title,
       summary: article.summary || '',
@@ -1371,6 +1440,9 @@ async function fetchData() {
       isTop: article.isTop,
       status: article.status,
     }
+    setTimeout(() => {
+      isRestoringDraft.value = false
+    }, 0)
 
     // 从已有正文中自动提取附件列表，便于在侧边栏显示和统一管理
     const extracted = extractAttachmentsFromContent(article.content || '')
@@ -1388,37 +1460,60 @@ async function fetchData() {
       })
     }
   }
+  markFormSavedSnapshot()
 }
 
-const DRAFT_KEY = 'BLOG_DRAFT_ARTICLE'
+const activeDraftKey = computed(() =>
+  isEdit.value && routeId.value ? `BLOG_DRAFT_ARTICLE_${routeId.value}` : 'BLOG_DRAFT_ARTICLE'
+)
 const isImportedFromLocalMd = ref(false)
 const isRestoringDraft = ref(false)
 
 watch(
   form,
   (newForm) => {
-    if (isEdit.value || isRestoringDraft.value) return
+    if (isRestoringDraft.value || !savedSnapshot.value) return
+    if (!hasUnsavedChanges.value) return
     if (newForm.title || newForm.content || newForm.summary) {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(newForm))
+      try {
+        localStorage.setItem(activeDraftKey.value, JSON.stringify(newForm))
+      } catch {
+        // 忽略本地存储空间不足异常
+      }
     }
   },
   { deep: true }
 )
 
 function clearDraftCache() {
-  localStorage.removeItem(DRAFT_KEY)
+  localStorage.removeItem(activeDraftKey.value)
 }
 
 function checkAndRestoreDraft() {
-  if (isEdit.value) return
-  const draftData = localStorage.getItem(DRAFT_KEY)
+  const draftData = localStorage.getItem(activeDraftKey.value)
   if (!draftData) return
 
   try {
     const parsed = JSON.parse(draftData)
-    if (parsed && (parsed.title || parsed.content || parsed.summary)) {
+    const hasContent = Boolean(parsed && (parsed.title || parsed.content || parsed.summary))
+    const isDifferentFromCurrent =
+      hasContent &&
+      JSON.stringify({
+        title: parsed.title || '',
+        summary: parsed.summary || '',
+        content: parsed.content || '',
+        cover: parsed.cover || '',
+        categoryId: parsed.categoryId ?? null,
+        tagIds: Array.isArray(parsed.tagIds) ? [...parsed.tagIds].sort((a: number, b: number) => a - b) : [],
+        isTop: Boolean(parsed.isTop),
+        status: Boolean(parsed.status),
+      }) !== savedSnapshot.value
+
+    if (isDifferentFromCurrent) {
       ElMessageBox.confirm(
-        '检测到您上次有未保存的文章草稿，是否要恢复内容？',
+        isEdit.value
+          ? '检测到该文章有上次未保存的本地编辑草稿，是否恢复？'
+          : '检测到您上次有未保存的文章草稿，是否要恢复内容？',
         '恢复本地草稿',
         {
           confirmButtonText: '恢复草稿',
@@ -1438,6 +1533,8 @@ function checkAndRestoreDraft() {
           clearDraftCache()
           ElMessage.info('已清空草稿')
         })
+    } else if (hasContent) {
+      clearDraftCache()
     }
   } catch {
     clearDraftCache()
@@ -1478,6 +1575,17 @@ async function exportCurrentMd() {
 }
 
 async function handleSubmit() {
+  if (isSubmitting.value) return
+  if (!form.value.title.trim()) {
+    ElMessage.warning('请填写文章标题')
+    return
+  }
+  if (!form.value.content.trim()) {
+    ElMessage.warning('请填写文章正文')
+    return
+  }
+
+  isSubmitting.value = true
   try {
     // 自动检查是否有上传的附件未在正文中引用，若有则自动在文末追加附件清单，确保数据持久化不丢失
     if (attachments.value && attachments.value.length > 0) {
@@ -1498,6 +1606,7 @@ async function handleSubmit() {
       await updateArticle(Number(route.params.id), form.value)
       ElMessage.success('保存成功')
       clearDraftCache()
+      markFormSavedSnapshot()
     } else {
       const res = await createArticle(form.value)
       ElMessage.success('创建成功')
@@ -1508,8 +1617,8 @@ async function handleSubmit() {
         savedArticleId.value = createdId
       }
 
-      // 新建文章发布成功后，自动打包下载本地留档 ZIP 压缩包（包含完整文章元数据、转存后的图片与附件）
-      if (form.value.content) {
+      // 若勾选自动留档，新建文章发布成功后自动打包下载本地留档 ZIP 压缩包
+      if (autoExportZipOnCreate.value && form.value.content) {
         const loadingMsg = ElMessage.info({
           message: '文章创建成功，正在自动打包生成本地留档 ZIP 压缩包...',
           duration: 0,
@@ -1533,11 +1642,13 @@ async function handleSubmit() {
         } catch (exportErr) {
           loadingMsg.close()
           console.error('[ExportArchive] 自动打包留档包异常:', exportErr)
-          ElMessage.warning('文章已发布，但生成留档包失败，您可在编辑页随时点击“导出Markdown”重新下载')
+          ElMessage.warning('文章已发布，但生成留档包失败，您可在编辑页随时点击“导出为Markdown”重新下载')
         }
       }
 
       clearDraftCache()
+      markFormSavedSnapshot()
+      skipLeaveGuard.value = true
       if (createdId) {
         setTimeout(() => {
           router.push(`/admin/articles/${createdId}/edit`)
@@ -1550,6 +1661,8 @@ async function handleSubmit() {
     }
   } catch {
     ElMessage.error('操作失败')
+  } finally {
+    isSubmitting.value = false
   }
 }
 
@@ -1558,6 +1671,7 @@ onMounted(async () => {
   window.addEventListener('dragend', onWindowGlobalDrop, true)
   window.addEventListener('dragleave', onWindowGlobalDragLeave)
   window.addEventListener('keydown', onWindowGlobalKeyDown)
+  window.addEventListener('beforeunload', handleBeforeUnload)
   await fetchData()
   checkAndRestoreDraft()
   if (route.query.from === 'import') {
@@ -1580,5 +1694,6 @@ onUnmounted(() => {
   window.removeEventListener('dragend', onWindowGlobalDrop, true)
   window.removeEventListener('dragleave', onWindowGlobalDragLeave)
   window.removeEventListener('keydown', onWindowGlobalKeyDown)
+  window.removeEventListener('beforeunload', handleBeforeUnload)
 })
 </script>

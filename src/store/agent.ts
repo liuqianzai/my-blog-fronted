@@ -63,6 +63,8 @@ export const useAgentStore = defineStore('agent', {
     enabled: true,
     // 访客主动点击“暂时隐藏”持久化状态
     isHidden: readHiddenPreference(),
+    // 访客手动切换的桌宠形态（null 表示自动跟随昼夜模式：白天黑猫 / 夜晚白狐）
+    manualSpecies: null as 'black_cat' | 'white_fox' | null,
     // 小宠物神态: IDLE, HAPPY, THINKING, ENERGETIC, GUIDE
     petMood: 'IDLE' as 'IDLE' | 'HAPPY' | 'THINKING' | 'ENERGETIC' | 'GUIDE',
     // 最近一次主动情绪信号序号（用于触发桌宠即时动作反馈）
@@ -91,6 +93,13 @@ export const useAgentStore = defineStore('agent', {
      */
     refreshMuteState() {
       this.isMuted = isMutedToday()
+    },
+
+    /**
+     * 设置手动指定的桌宠形态（供桌宠挂件与对话抽屉同步）
+     */
+    setManualSpecies(species: 'black_cat' | 'white_fox' | null) {
+      this.manualSpecies = species
     },
 
     /**

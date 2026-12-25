@@ -63,11 +63,15 @@ router.beforeEach((to, _from, next) => {
   }
 
   if (to.path === '/login' && auth.isAuthenticated) {
+    const redirect = Array.isArray(to.query.redirect) ? to.query.redirect[0] : to.query.redirect
+    if (redirect && typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+      return next(redirect)
+    }
     return next('/admin')
   }
 
   if (to.path.startsWith('/admin') && !auth.isAuthenticated) {
-    return next('/login')
+    return next({ path: '/login', query: { redirect: to.fullPath } })
   }
 
   next()

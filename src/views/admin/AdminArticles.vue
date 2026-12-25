@@ -120,7 +120,7 @@
     </div>
 
     <!-- 文章表格 -->
-    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-400">
@@ -1675,6 +1675,12 @@ onMounted(async () => {
   window.addEventListener('keydown', onWindowGlobalKeyDown)
   if (route.query.categoryId) {
     categoryFilter.value = Number(route.query.categoryId)
+  }
+  if (route.query.status === 'true' || route.query.status === 'false') {
+    statusFilter.value = route.query.status
+  }
+  if (route.query.action === 'batchImport') {
+    openBatchImportModal()
   }
   fetchData()
   try {

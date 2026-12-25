@@ -237,10 +237,9 @@ const isDragging = ref(false)
 const isPetting = ref(false)
 const quickMenuVisible = ref(false)
 
-// 昼夜双宠状态：白天默认头像金眸黑猫，夜晚默认青丘月白灵狐，并支持手动切换
-const manualSpecies = ref<PixelPetSpecies | null>(null)
+// 昼夜双宠状态：白天默认头像金眸黑猫，夜晚默认青丘月白灵狐，并与对话抽屉全局同步
 const activeSpecies = computed<PixelPetSpecies>(
-  () => manualSpecies.value ?? (isDark.value ? 'white_fox' : 'black_cat'),
+  () => agentStore.manualSpecies ?? (isDark.value ? 'white_fox' : 'black_cat'),
 )
 const petDisplayName = computed(() =>
   activeSpecies.value === 'black_cat' ? '金眸黑猫助手' : '月白灵狐助手',
@@ -543,7 +542,7 @@ function handleExploreFromMenu() {
 function handleSwitchSpecies() {
   quickMenuVisible.value = false
   const next: PixelPetSpecies = activeSpecies.value === 'black_cat' ? 'white_fox' : 'black_cat'
-  manualSpecies.value = next
+  agentStore.setManualSpecies(next)
   physics.applySquash(1.22, 0.82)
   physics.spawnTransformPoof(next === 'white_fox')
   physics.showMicroThought(next === 'black_cat' ? 'GOOD' : '月白灵狐登场', 2.0)
@@ -596,7 +595,7 @@ watch(
 
 // 昼夜主题切换时自动还原对应主宠（白昼金眸黑猫 / 夜晚月白灵狐）
 watch(isDark, (dark) => {
-  manualSpecies.value = null
+  agentStore.setManualSpecies(null)
   physics.applySquash(1.2, 0.84)
   physics.spawnTransformPoof(dark)
   physics.showMicroThought(dark ? '月白灵狐巡夜' : '黑猫值班 GOOD', 2.1)

@@ -1,7 +1,7 @@
 <template>
   <SkyCurtain v-if="shouldMountSkyCurtain" />
   <router-view />
-  <template v-if="agentStore.enabled && !isLoginPage">
+  <template v-if="agentStore.enabled && !isPetSuppressedRoute">
     <template v-if="!agentStore.isHidden">
       <AgentPetWidget />
       <AgentChatDrawer v-if="hasOpenedChat" />
@@ -29,7 +29,10 @@ const AgentChatDrawer = defineAsyncComponent(() => import('./components/agent/Ag
 const route = useRoute()
 const agentStore = useAgentStore()
 
-const isLoginPage = computed(() => route.path === '/login')
+// 登录页与管理后台隐藏桌宠与唤出按钮，避免遮挡后台表格与编辑器操作区
+const isPetSuppressedRoute = computed(
+  () => route.path === '/login' || route.path.startsWith('/admin')
+)
 const hasOpenedChat = ref(false)
 watch(
   () => agentStore.chatDrawerVisible,

@@ -5,7 +5,7 @@
       <button @click="openCreate" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition shadow-sm">新建友链</button>
     </div>
 
-    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-400">
@@ -18,7 +18,17 @@
         </thead>
         <tbody>
           <tr v-for="item in list" :key="item.id" class="border-b border-gray-100 dark:border-gray-800/80 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition">
-            <td class="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">{{ item.name }}</td>
+            <td class="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">
+              <div class="flex items-center gap-2.5">
+                <img
+                  v-if="item.avatar"
+                  :src="item.avatar"
+                  :alt="item.name"
+                  class="w-7 h-7 rounded-lg object-cover shrink-0 bg-gray-100 dark:bg-gray-800"
+                />
+                <span>{{ item.name }}</span>
+              </div>
+            </td>
             <td class="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs max-w-xs truncate">{{ item.url }}</td>
             <td class="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ item.sort }}</td>
             <td class="px-4 py-3 whitespace-nowrap">
@@ -45,51 +55,76 @@
       </table>
     </div>
 
-    <!-- Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4" @click.self="closeModal">
-      <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl w-full max-w-lg p-6 shadow-xl">
-        <h2 class="text-lg font-bold text-gray-800 dark:text-gray-100 mb-4">{{ isEditing ? '编辑友链' : '新建友链' }}</h2>
-        <div class="space-y-3">
-          <div>
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">名称</label>
-            <input v-model="modalForm.name" class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40" />
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">链接</label>
-            <input v-model="modalForm.url" placeholder="https://..." class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40" />
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">头像链接</label>
-            <input v-model="modalForm.avatar" placeholder="https://..." class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40" />
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">描述</label>
-            <input v-model="modalForm.description" class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="text-sm font-medium text-gray-700 dark:text-gray-300">排序</label>
-              <input v-model.number="modalForm.sort" type="number" class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40" />
-            </div>
-            <div>
-              <label class="text-sm font-medium text-gray-700 dark:text-gray-300">状态</label>
-              <div class="mt-2">
-                <label class="flex items-center gap-2 text-sm cursor-pointer text-gray-700 dark:text-gray-300">
-                  <input type="checkbox" v-model="modalForm.status" />
-                  <span>启用</span>
-                </label>
-              </div>
-            </div>
-          </div>
+    <el-dialog
+      v-model="showModal"
+      :title="isEditing ? '编辑友链' : '新建友链'"
+      width="min(540px, 92vw)"
+      :close-on-click-modal="false"
+      destroy-on-close
+      append-to-body
+    >
+      <div class="space-y-3.5">
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">名称 *</label>
+          <input
+            v-model="modalForm.name"
+            placeholder="站点或博主名称"
+            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
         </div>
-        <div class="flex justify-end gap-3 mt-6">
-          <button @click="closeModal" class="border border-gray-300 dark:border-gray-700 px-4 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition">取消</button>
-          <button @click="handleSave" :disabled="saving" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition disabled:opacity-60 shadow-sm">
-            {{ saving ? '保存中...' : '保存' }}
-          </button>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">链接 *</label>
+          <input
+            v-model="modalForm.url"
+            placeholder="https://..."
+            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1.5">头像（支持上传、拖拽、粘贴或填写链接）</label>
+          <CoverUpload v-model="modalForm.avatar" />
+          <input
+            v-model="modalForm.avatar"
+            placeholder="或直接输入头像链接 https://..."
+            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-xs mt-2 font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">描述</label>
+          <input
+            v-model="modalForm.description"
+            placeholder="一句话简介"
+            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">排序</label>
+            <input
+              v-model.number="modalForm.sort"
+              type="number"
+              class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-primary/40"
+            />
+          </div>
+          <div>
+            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">状态</label>
+            <div class="mt-2.5">
+              <label class="inline-flex items-center gap-2 text-sm cursor-pointer text-gray-700 dark:text-gray-300">
+                <input type="checkbox" v-model="modalForm.status" />
+                <span>启用</span>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <el-button @click="closeModal" :disabled="saving">取消</el-button>
+          <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -98,6 +133,7 @@ import { ref, onMounted } from 'vue'
 import { getAdminFriendLinks, getAdminFriendLinkDetail, createFriendLink, updateFriendLink, deleteFriendLink, FriendLink } from '../../api/friendLink'
 import { ElMessage } from 'element-plus/es/components/message/index'
 import { ElMessageBox } from 'element-plus/es/components/message-box/index'
+import CoverUpload from '../../components/CoverUpload.vue'
 
 const list = ref<FriendLink[]>([])
 const showModal = ref(false)
@@ -123,7 +159,14 @@ async function openEdit(item: FriendLink) {
   isEditing.value = true
   editingId.value = item.id
   const detail = await getAdminFriendLinkDetail(item.id)
-  modalForm.value = { name: detail.name, url: detail.url, avatar: detail.avatar, description: detail.description, sort: detail.sort, status: detail.status }
+  modalForm.value = {
+    name: detail.name,
+    url: detail.url,
+    avatar: detail.avatar || '',
+    description: detail.description || '',
+    sort: detail.sort ?? 0,
+    status: detail.status,
+  }
   showModal.value = true
 }
 
@@ -132,13 +175,31 @@ function closeModal() {
 }
 
 async function handleSave() {
+  const name = modalForm.value.name.trim()
+  const url = modalForm.value.url.trim()
+  if (!name) {
+    ElMessage.warning('请输入友链名称')
+    return
+  }
+  if (!url) {
+    ElMessage.warning('请输入友链地址')
+    return
+  }
+
   saving.value = true
   try {
+    const payload = {
+      ...modalForm.value,
+      name,
+      url,
+      avatar: modalForm.value.avatar.trim(),
+      description: modalForm.value.description.trim(),
+    }
     if (isEditing.value && editingId.value) {
-      await updateFriendLink(editingId.value, modalForm.value)
+      await updateFriendLink(editingId.value, payload)
       ElMessage.success('更新成功')
     } else {
-      await createFriendLink(modalForm.value)
+      await createFriendLink(payload)
       ElMessage.success('创建成功')
     }
     closeModal()

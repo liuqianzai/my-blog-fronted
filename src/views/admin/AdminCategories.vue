@@ -128,10 +128,11 @@
           />
           <button
             v-if="searchKeyword"
+            type="button"
             @click="searchKeyword = ''"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-xs"
           >
-            ✕
+            清除
           </button>
         </div>
         <div class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-3">
@@ -143,6 +144,7 @@
       </div>
 
       <!-- 分类数据表格 -->
+      <div class="overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-400">
@@ -372,6 +374,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <!-- 底部专用落点：未分类文章收纳与拖拽专区 -->
       <div

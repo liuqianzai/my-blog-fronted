@@ -15,7 +15,7 @@
       </select>
     </div>
 
-    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-400">
@@ -76,16 +76,23 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { getAdminComments, reviewComment, deleteComment, Comment } from '../../api/comment'
 import { ElMessage } from 'element-plus/es/components/message/index'
 import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 
+const route = useRoute()
 const approvedFilter = ref('')
 const page = ref(1)
 const size = ref(10)
 const data = ref<{ total: number; page: number; size: number; records: Comment[] }>({ total: 0, page: 1, size: 10, records: [] })
 
-onMounted(() => fetchData())
+onMounted(() => {
+  if (route.query.approved === 'true' || route.query.approved === 'false') {
+    approvedFilter.value = route.query.approved
+  }
+  fetchData()
+})
 
 async function fetchData() {
   const params: any = { page: page.value, size: size.value }

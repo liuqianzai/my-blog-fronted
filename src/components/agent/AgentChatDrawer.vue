@@ -36,7 +36,7 @@
             <div
               class="w-9 h-9 rounded-full border flex items-center justify-center transition-colors"
               :class="
-                isDark
+                activeSpecies === 'white_fox'
                   ? 'bg-sky-400/15 border-sky-400/30 text-sky-300'
                   : 'bg-amber-500/10 border-amber-500/30 text-amber-600'
               "
@@ -49,7 +49,7 @@
             </div>
             <div>
               <div class="text-sm font-bold text-gray-900 dark:text-gray-100">
-                {{ isDark ? '月白灵狐助手' : '金眸黑猫助手' }}
+                {{ activeSpecies === 'white_fox' ? '月白灵狐助手' : '金眸黑猫助手' }}
               </div>
               <div class="text-[11px] text-gray-500 dark:text-gray-400">
                 昼猫夜狐 · 场景感知与站内文章检索
@@ -92,7 +92,7 @@
             :class="msg.role === 'user' ? 'items-end' : 'items-start'"
           >
             <div class="text-[10px] text-gray-400 dark:text-gray-500 mb-1 px-1">
-              {{ msg.role === 'user' ? '访客' : isDark ? '月白灵狐' : '金眸黑猫' }} · {{ msg.time }}
+              {{ msg.role === 'user' ? '访客' : activeSpecies === 'white_fox' ? '月白灵狐' : '金眸黑猫' }} · {{ msg.time }}
             </div>
 
             <div
@@ -210,13 +210,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAgentStore } from '../../store/agent'
 import { isDark } from '../../utils/theme'
 
 const router = useRouter()
 const agentStore = useAgentStore()
+
+const activeSpecies = computed(() => agentStore.manualSpecies ?? (isDark.value ? 'white_fox' : 'black_cat'))
 
 const inputText = ref('')
 const messageContainer = ref<HTMLDivElement | null>(null)

@@ -37,7 +37,8 @@ request.interceptors.response.use(
           ElMessage.error(message || '登录已过期，请重新登录')
         }
         if (window.location.pathname.startsWith('/admin')) {
-          window.location.href = '/login'
+          const target = encodeURIComponent(window.location.pathname + window.location.search)
+          window.location.href = `/login?redirect=${target}`
         }
         return Promise.reject(new Error(message || '登录已过期'))
       }
@@ -61,7 +62,8 @@ request.interceptors.response.use(
             ElMessage.error('登录已过期，请重新登录')
           }
           if (window.location.pathname.startsWith('/admin')) {
-            window.location.href = '/login'
+            const target = encodeURIComponent(window.location.pathname + window.location.search)
+            window.location.href = `/login?redirect=${target}`
           }
           break
         }
