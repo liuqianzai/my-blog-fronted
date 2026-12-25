@@ -3,8 +3,12 @@
     <WindStreamlines />
     <NavBar @open-search="openSearchModal" />
     <div
-      class="fixed top-0 left-0 h-[3px] bg-gradient-to-r from-blue-500 to-purple-500 z-[60] transition-all duration-100"
-      :style="{ width: scrollPercent + '%' }"
+      v-if="scrollPercent > 0"
+      class="fixed top-0 left-0 h-[3px] z-[60] transition-all duration-100"
+      :style="{
+        width: scrollPercent + '%',
+        background: 'linear-gradient(90deg, var(--brand, #2B5BB8), var(--brand-accent, #0F9F8F))',
+      }"
     ></div>
     <main class="container mx-auto px-4 pt-28 pb-12 relative z-10">
       <router-view></router-view>

@@ -9,8 +9,11 @@ export default {
         extend: {
             colors: {
                 primary: {
-                    DEFAULT: '#2563EB',
-                    dark: '#1D4ED8',
+                    DEFAULT: '#2B5BB8',
+                    dark: '#1E4799',
+                },
+                accent: {
+                    DEFAULT: '#0F9F8F',
                 },
                 background: 'var(--bg-main)',
                 'card-bg': 'var(--card-bg)',
@@ -18,7 +21,7 @@ export default {
                 'text-sub': 'var(--text-sub)',
             },
             borderRadius: {
-                '2xl': '16px', // 规范要求的卡片圆角
+                '2xl': '20px',
             }
         },
     },

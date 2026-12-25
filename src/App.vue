@@ -21,6 +21,7 @@
 import { ref, computed, defineAsyncComponent, watch, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAgentStore } from './store/agent'
+import { isFocusMode } from './utils/focusMode'
 
 const SkyCurtain = defineAsyncComponent(() => import('./components/SkyCurtain.vue'))
 const AgentPetWidget = defineAsyncComponent(() => import('./components/agent/AgentPetWidget.vue'))
@@ -29,9 +30,9 @@ const AgentChatDrawer = defineAsyncComponent(() => import('./components/agent/Ag
 const route = useRoute()
 const agentStore = useAgentStore()
 
-// 登录页与管理后台隐藏桌宠与唤出按钮，避免遮挡后台表格与编辑器操作区
+// 登录页、管理后台以及专注阅读模式下隐藏桌宠与唤出按钮，避免遮挡阅读或编辑区
 const isPetSuppressedRoute = computed(
-  () => route.path === '/login' || route.path.startsWith('/admin')
+  () => route.path === '/login' || route.path.startsWith('/admin') || isFocusMode.value
 )
 const hasOpenedChat = ref(false)
 watch(

@@ -10,71 +10,58 @@
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-[80] bg-slate-950/55 backdrop-blur-sm flex items-start justify-center pt-[10vh] px-4"
+        class="fixed inset-0 z-[80] bg-slate-950/55 backdrop-blur-sm flex items-start justify-center pt-[9vh] px-4"
         @click.self="closeModal"
       >
         <div
-          class="w-full max-w-2xl rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/80 dark:border-slate-700/80 shadow-2xl overflow-hidden backdrop-blur-xl"
+          class="w-full max-w-2xl rounded-2xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/80 dark:border-slate-700/80 shadow-2xl overflow-visible backdrop-blur-xl"
           @keydown="handleModalKeydown"
         >
-          <!-- 顶部搜索输入栏 -->
-          <div class="flex items-center gap-3 px-4 py-3.5 border-b border-gray-100 dark:border-slate-800">
-            <svg
-              class="w-5 h-5 text-gray-400 dark:text-slate-400 shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+          <!-- 顶部表达式智能搜索区 -->
+          <div class="p-3 sm:p-4 border-b border-gray-100 dark:border-slate-800 flex items-start gap-2">
+            <div class="flex-1 min-w-0">
+              <ExpressionSearchBar
+                ref="searchBarRef"
+                v-model="rawInput"
+                v-model:category-id="selectedCategoryId"
+                v-model:tag-ids="selectedTagIds"
+                :categories="categories"
+                :tags="tags"
+                :show-submit-button="false"
+                :compact="true"
+                :auto-focus="true"
+                placeholder="输入关键词，或键入 /type: 选分类、/tag: 选标签"
+                @submit="goToFullSearch"
+                @filter-change="triggerImmediateSearch"
+                @clear="resetSearch"
               />
-            </svg>
-            <input
-              ref="inputRef"
-              v-model="keyword"
-              type="text"
-              placeholder="搜索文章标题或摘要..."
-              class="flex-1 bg-transparent text-sm sm:text-base text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
-            />
-            <button
-              v-if="keyword"
-              type="button"
-              @click="clearKeyword"
-              class="px-2 py-1 text-xs text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition"
-            >
-              清空
-            </button>
+            </div>
             <button
               type="button"
               @click="closeModal"
-              class="px-2.5 py-1 text-xs font-medium text-gray-600 dark:text-slate-300 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 rounded-lg transition"
+              class="px-3 py-2 text-xs font-medium text-gray-600 dark:text-slate-300 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 rounded-xl transition shrink-0 mt-0.5"
             >
               关闭
             </button>
           </div>
 
-          <!-- 内容主体区 -->
-          <div class="max-h-[60vh] overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-4">
-            <!-- 正在搜索 -->
+          <!-- 结果与引导区 -->
+          <div class="max-h-[58vh] overflow-y-auto custom-scrollbar p-3 sm:p-4 space-y-4">
             <div v-if="loading" class="py-10 text-center text-sm text-gray-400 dark:text-slate-400">
               正在检索文章...
             </div>
 
-            <!-- 搜索结果列表 -->
-            <template v-else-if="keyword.trim()">
+            <!-- 已有关键词或结构化筛选条件时展示实时结果 -->
+            <template v-else-if="hasSearchCriteria">
               <div v-if="results.length" class="space-y-1.5">
                 <div class="flex items-center justify-between px-2 pb-1 text-xs text-gray-400 dark:text-slate-400">
-                  <span>共找到 {{ total }} 篇相关文章</span>
+                  <span class="num-tabular">共找到 {{ total }} 篇匹配文章</span>
                   <button
-                    v-if="total > results.length"
                     type="button"
                     @click="goToFullSearch"
                     class="text-primary hover:underline font-medium"
                   >
-                    查看全部结果
+                    在首页查看全部
                   </button>
                 </div>
 
@@ -95,27 +82,44 @@
                     <span class="font-semibold text-sm text-gray-900 dark:text-gray-100 line-clamp-1">
                       {{ item.title }}
                     </span>
-                    <span class="text-[11px] font-mono text-gray-400 dark:text-slate-400 shrink-0">
+                    <span class="text-[11px] font-mono num-tabular text-gray-400 dark:text-slate-400 shrink-0">
                       {{ item.createTime?.slice(0, 10) }}
                     </span>
                   </div>
                   <p v-if="item.summary" class="text-xs text-gray-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                     {{ item.summary }}
                   </p>
-                  <div class="flex items-center gap-2 mt-0.5 text-[11px] text-gray-400 dark:text-slate-500">
+                  <div class="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-gray-400 dark:text-slate-500">
                     <span v-if="item.category" class="text-primary font-medium">{{ item.category.name }}</span>
-                    <span>{{ item.viewCount }} 次阅读</span>
+                    <span class="num-tabular">{{ item.viewCount }} 次阅读</span>
+                    <span
+                      v-for="t in (item.tags || []).slice(0, 3)"
+                      :key="t.id"
+                      class="tag-pill px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                      :style="{ '--tag-color': t.color || '#2B5BB8' }"
+                    >
+                      {{ t.name }}
+                    </span>
                   </div>
                 </button>
               </div>
 
               <div v-else class="py-12 text-center text-sm text-gray-400 dark:text-slate-400">
-                未找到包含「{{ keyword.trim() }}」的文章
+                未找到符合当前筛选条件的文章
               </div>
             </template>
 
-            <!-- 空输入状态：最近搜索 + 分类快捷入口 -->
+            <!-- 空输入状态：表达式速查 + 最近搜索 + 分类/标签快捷入口 -->
             <template v-else>
+              <div class="rounded-xl bg-gray-50/85 dark:bg-slate-800/60 border border-gray-200/60 dark:border-slate-700/60 p-3 text-xs text-text-sub space-y-1.5">
+                <div class="font-semibold text-text-main">支持表达式快速组合搜索</div>
+                <div class="flex flex-wrap gap-x-4 gap-y-1">
+                  <span><code class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-primary font-mono">/type:</code> 选择文章分类</span>
+                  <span><code class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-primary font-mono">/tag:</code> 叠加标签筛选</span>
+                  <span><code class="px-1.5 py-0.5 rounded bg-gray-200/70 dark:bg-slate-700/70 font-mono">/</code> 查看全部语法提示</span>
+                </div>
+              </div>
+
               <div v-if="recentSearches.length" class="space-y-2">
                 <div class="flex items-center justify-between px-1">
                   <span class="text-xs font-semibold text-gray-500 dark:text-slate-400">最近搜索</span>
@@ -141,13 +145,13 @@
               </div>
 
               <div v-if="categories.length" class="space-y-2">
-                <div class="px-1 text-xs font-semibold text-gray-500 dark:text-slate-400">按分类浏览</div>
+                <div class="px-1 text-xs font-semibold text-gray-500 dark:text-slate-400">按分类筛选</div>
                 <div class="flex flex-wrap gap-2">
                   <button
                     v-for="cat in categories"
                     :key="cat.id"
                     type="button"
-                    @click="navigateToCategory(cat.id)"
+                    @click="pickQuickCategory(cat.id)"
                     class="px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-50 dark:bg-slate-800/80 border border-gray-200/70 dark:border-slate-700/70 text-gray-700 dark:text-slate-200 hover:border-primary/60 hover:text-primary transition"
                   >
                     {{ cat.name }}
@@ -155,17 +159,29 @@
                 </div>
               </div>
 
-              <div v-if="!recentSearches.length && !categories.length" class="py-10 text-center text-xs text-gray-400 dark:text-slate-500">
-                输入关键词开始检索全站文章
+              <div v-if="tags.length" class="space-y-2">
+                <div class="px-1 text-xs font-semibold text-gray-500 dark:text-slate-400">热门标签</div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    v-for="tag in tags.slice(0, 14)"
+                    :key="tag.id"
+                    type="button"
+                    @click="pickQuickTag(tag.id)"
+                    class="tag-pill px-2.5 py-1 rounded-full text-xs font-semibold transition hover:-translate-y-0.5"
+                    :style="{ '--tag-color': tag.color || '#2B5BB8' }"
+                  >
+                    {{ tag.name }}
+                  </button>
+                </div>
               </div>
             </template>
           </div>
 
-          <!-- 底部快捷键说明 -->
-          <div class="px-4 py-2.5 bg-gray-50/80 dark:bg-slate-950/60 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-gray-400 dark:text-slate-500">
-            <span>上下键选择 · 回车打开 · ESC 关闭</span>
+          <!-- 底部提示栏 -->
+          <div class="px-4 py-2.5 rounded-b-2xl bg-gray-50/80 dark:bg-slate-950/60 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-gray-400 dark:text-slate-500">
+            <span>上下键选择文章 · 回车打开 · ESC 关闭</span>
             <button
-              v-if="keyword.trim()"
+              v-if="hasSearchCriteria"
               type="button"
               @click="goToFullSearch"
               class="text-primary hover:underline font-medium"
@@ -180,10 +196,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { getArticles, type ArticleItem } from '../api/article'
+import { getArticles, type ArticleItem, type ArticleQuery } from '../api/article'
 import { getCategories, type Category } from '../api/category'
+import { getTags, type Tag } from '../api/tag'
+import { extractCleanKeyword } from '../utils/searchExpression'
+import ExpressionSearchBar from './ExpressionSearchBar.vue'
 
 const RECENT_STORAGE_KEY = 'blog_recent_searches'
 const MAX_RECENT_COUNT = 6
@@ -197,18 +216,26 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const inputRef = ref<HTMLInputElement | null>(null)
-const keyword = ref('')
+const searchBarRef = ref<InstanceType<typeof ExpressionSearchBar> | null>(null)
+const rawInput = ref('')
+const selectedCategoryId = ref<number | undefined>(undefined)
+const selectedTagIds = ref<number[]>([])
 const loading = ref(false)
 const results = ref<ArticleItem[]>([])
 const total = ref(0)
 const activeIndex = ref(0)
 const categories = ref<Category[]>([])
+const tags = ref<Tag[]>([])
 const recentSearches = ref<string[]>(loadRecentSearches())
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 let searchSeq = 0
-let loadedCategories = false
+let loadedMeta = false
+
+const cleanKeyword = computed(() => extractCleanKeyword(rawInput.value))
+const hasSearchCriteria = computed(
+  () => Boolean(cleanKeyword.value || selectedCategoryId.value || selectedTagIds.value.length > 0)
+)
 
 function loadRecentSearches(): string[] {
   try {
@@ -228,7 +255,7 @@ function saveRecentSearch(term: string) {
   try {
     localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(next))
   } catch {
-    // 忽略本地存储受限异常
+    // ignore
   }
 }
 
@@ -241,21 +268,21 @@ function clearRecentSearches() {
   }
 }
 
-function clearKeyword() {
-  keyword.value = ''
+function resetSearch() {
+  rawInput.value = ''
+  selectedCategoryId.value = undefined
+  selectedTagIds.value = []
   results.value = []
   total.value = 0
   activeIndex.value = 0
-  inputRef.value?.focus()
 }
 
 function closeModal() {
   emit('close')
 }
 
-async function runSearch(term: string) {
-  const clean = term.trim()
-  if (!clean) {
+async function runSearch() {
+  if (!hasSearchCriteria.value) {
     results.value = []
     total.value = 0
     loading.value = false
@@ -265,7 +292,16 @@ async function runSearch(term: string) {
   const seq = ++searchSeq
   loading.value = true
   try {
-    const res = await getArticles({ keyword: clean, page: 1, size: 8 })
+    const params: ArticleQuery = { page: 1, size: 8 }
+    if (cleanKeyword.value) params.keyword = cleanKeyword.value
+    if (selectedCategoryId.value) params.categoryId = selectedCategoryId.value
+    if (selectedTagIds.value.length === 1) {
+      params.tagId = selectedTagIds.value[0]
+    } else if (selectedTagIds.value.length > 1) {
+      params.tagIds = selectedTagIds.value.join(',')
+    }
+
+    const res = await getArticles(params)
     if (seq !== searchSeq) return
     results.value = res.records || []
     total.value = res.total ?? results.value.length
@@ -281,46 +317,67 @@ async function runSearch(term: string) {
   }
 }
 
+function triggerImmediateSearch() {
+  if (searchTimer) clearTimeout(searchTimer)
+  runSearch()
+}
+
 function applyRecentTerm(term: string) {
-  keyword.value = term
-  runSearch(term)
-  inputRef.value?.focus()
+  rawInput.value = term
+  triggerImmediateSearch()
+  searchBarRef.value?.focus()
+}
+
+function pickQuickCategory(catId: number) {
+  selectedCategoryId.value = catId
+  triggerImmediateSearch()
+  searchBarRef.value?.focus()
+}
+
+function pickQuickTag(tagId: number) {
+  if (!selectedTagIds.value.includes(tagId)) {
+    selectedTagIds.value = [...selectedTagIds.value, tagId]
+  }
+  triggerImmediateSearch()
+  searchBarRef.value?.focus()
 }
 
 function navigateToArticle(item: ArticleItem) {
-  if (keyword.value.trim()) {
-    saveRecentSearch(keyword.value)
+  if (cleanKeyword.value) {
+    saveRecentSearch(cleanKeyword.value)
   }
   closeModal()
   router.push(`/article/${item.id}`)
 }
 
-function navigateToCategory(categoryId: number) {
-  closeModal()
-  router.push(`/categories/${categoryId}`)
-}
-
 function goToFullSearch() {
-  const clean = keyword.value.trim()
-  if (!clean) return
-  saveRecentSearch(clean)
+  if (!hasSearchCriteria.value) return
+  if (cleanKeyword.value) {
+    saveRecentSearch(cleanKeyword.value)
+  }
+  const query: Record<string, string> = {}
+  if (cleanKeyword.value) query.keyword = cleanKeyword.value
+  if (selectedCategoryId.value) query.categoryId = String(selectedCategoryId.value)
+  if (selectedTagIds.value.length === 1) {
+    query.tagId = String(selectedTagIds.value[0])
+  } else if (selectedTagIds.value.length > 1) {
+    query.tagIds = selectedTagIds.value.join(',')
+  }
   closeModal()
-  router.push({ path: '/', query: { keyword: clean } })
+  router.push({ path: '/', query })
 }
 
 function handleModalKeydown(e: KeyboardEvent) {
+  // 若表达式候选下拉正处于展开状态，按键优先由 ExpressionSearchBar 处理
+  if (searchBarRef.value?.isDropdownOpen) {
+    return
+  }
   if (e.key === 'Escape') {
     e.preventDefault()
     closeModal()
     return
   }
-  if (!results.value.length) {
-    if (e.key === 'Enter' && keyword.value.trim()) {
-      e.preventDefault()
-      goToFullSearch()
-    }
-    return
-  }
+  if (!results.value.length) return
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     activeIndex.value = (activeIndex.value + 1) % results.value.length
@@ -336,16 +393,16 @@ function handleModalKeydown(e: KeyboardEvent) {
   }
 }
 
-watch(keyword, (val) => {
+watch(cleanKeyword, () => {
   if (searchTimer) clearTimeout(searchTimer)
-  if (!val.trim()) {
+  if (!hasSearchCriteria.value) {
     results.value = []
     total.value = 0
     loading.value = false
     return
   }
   searchTimer = setTimeout(() => {
-    runSearch(val)
+    runSearch()
   }, 240)
 })
 
@@ -354,18 +411,18 @@ watch(
   async (opened) => {
     if (!opened) return
     recentSearches.value = loadRecentSearches()
-    if (!loadedCategories) {
-      loadedCategories = true
-      getCategories()
-        .then((list) => {
-          categories.value = list || []
-        })
-        .catch(() => {
-          loadedCategories = false
-        })
+    if (!loadedMeta) {
+      loadedMeta = true
+      Promise.all([
+        getCategories().catch(() => [] as Category[]),
+        getTags().catch(() => [] as Tag[]),
+      ]).then(([cats, tagList]) => {
+        categories.value = cats
+        tags.value = tagList
+      })
     }
     await nextTick()
-    inputRef.value?.focus()
+    searchBarRef.value?.focus()
   },
   { immediate: true }
 )

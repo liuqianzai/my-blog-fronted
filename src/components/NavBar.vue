@@ -1,10 +1,13 @@
 <template>
-  <nav class="fixed top-0 w-full h-16 glass-card z-50 flex items-center justify-between px-3 sm:px-6 md:px-8 gap-2">
+  <nav
+    class="fixed top-0 w-full h-16 z-50 flex items-center justify-between px-3 sm:px-6 md:px-8 gap-2 transition-all duration-300"
+    :class="isScrolled ? 'nav-bar-scrolled' : 'glass-card'"
+  >
     <!-- Logo + 古韵铜钱灵运挂饰 -->
-    <div class="flex items-center gap-1.5 shrink-0">
+    <div class="flex items-center gap-2.5 shrink-0">
       <router-link
         to="/"
-        class="text-base sm:text-xl md:text-2xl font-bold text-primary tracking-tight cursor-pointer no-underline whitespace-nowrap max-w-[150px] sm:max-w-none truncate"
+        class="text-base sm:text-xl md:text-2xl font-bold text-primary tracking-tight cursor-pointer no-underline whitespace-nowrap max-w-[148px] sm:max-w-none truncate"
       >
         {{ getConfigValue('site_title', "Liu Yang's Blog") }}
       </router-link>
@@ -51,8 +54,23 @@
         <span class="hidden lg:inline">搜索</span>
       </button>
 
+      <!-- 专注阅读 / 省电模式切换按钮 -->
+      <button
+        type="button"
+        @click="toggleFocusMode"
+        class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-medium transition-all cursor-pointer shrink-0"
+        :class="
+          isFocusMode
+            ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-700 text-primary'
+            : 'bg-gray-100/90 dark:bg-gray-800/90 border-gray-200/60 dark:border-gray-700/60 text-gray-600 dark:text-gray-300 hover:text-primary'
+        "
+        :title="isFocusMode ? '当前已开启专注阅读模式（暂停背景水景与桌宠）' : '开启专注阅读模式（关闭动态背景与桌宠）'"
+      >
+        <span>{{ isFocusMode ? '已专注' : '专注' }}</span>
+      </button>
+
       <!-- Left / Center / Right Segmented Theme Switcher -->
-      <div class="inline-flex items-center p-0.5 rounded-full bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/50 dark:border-gray-700/50 text-xs shadow-inner shrink-0">
+      <div class="hidden sm:inline-flex items-center p-0.5 rounded-full bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/50 dark:border-gray-700/50 text-xs shadow-inner shrink-0">
         <!-- Left: Light / Sun -->
         <button
           type="button"
@@ -212,6 +230,18 @@
       </router-link>
 
       <div class="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between px-3 text-xs">
+        <span class="font-medium text-gray-600 dark:text-gray-300">专注阅读</span>
+        <button
+          type="button"
+          @click="toggleFocusMode"
+          class="px-3 py-1 rounded-lg transition font-medium"
+          :class="isFocusMode ? 'bg-blue-50 dark:bg-blue-950/60 text-primary' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'"
+        >
+          {{ isFocusMode ? '已开启' : '关闭动效' }}
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between px-3 text-xs">
         <span class="font-medium text-gray-600 dark:text-gray-300">外观主题</span>
         <div class="inline-flex items-center p-0.5 rounded-lg bg-gray-100 dark:bg-gray-800">
           <button
@@ -245,12 +275,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { loadConfigs, getConfigValue } from '../utils/config'
 import { getPublishedPages } from '../api/page'
 import { themeMode, setThemeMode, sunriseTimeStr, sunsetTimeStr } from '../utils/theme'
+import { isFocusMode, toggleFocusMode } from '../utils/focusMode'
 import FortuneTelling from './FortuneTelling.vue'
 
 interface PageItem {
@@ -268,6 +299,11 @@ const router = useRouter()
 const auth = useAuthStore()
 const publishedPages = ref<PageItem[]>([])
 const showMobileMenu = ref(false)
+const isScrolled = ref(false)
+
+function handleNavScroll() {
+  isScrolled.value = (window.scrollY || document.documentElement.scrollTop || 0) > 16
+}
 
 // 排除与内置路由 /friends 重复的独立页，避免出现重复导航项
 const filteredPublishedPages = computed(() =>
@@ -293,10 +329,16 @@ watch(
 )
 
 onMounted(async () => {
+  handleNavScroll()
+  window.addEventListener('scroll', handleNavScroll, { passive: true })
   loadConfigs()
   try {
     publishedPages.value = await getPublishedPages()
   } catch { /* ignore */ }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleNavScroll)
 })
 
 function goAdmin() {
@@ -312,6 +354,20 @@ function handleLogout() {
 </script>
 
 <style scoped>
+.nav-bar-scrolled {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--surface-border);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+:global(html.dark) .nav-bar-scrolled {
+  background-color: rgba(11, 17, 32, 0.92);
+  border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+}
+
 .nav-link {
   position: relative;
   color: inherit;
@@ -321,11 +377,11 @@ function handleLogout() {
 }
 
 .nav-link:hover {
-  color: var(--blue, #2563eb);
+  color: var(--brand, #2b5bb8);
 }
 
 .nav-link-active {
-  color: var(--blue, #2563eb);
+  color: var(--brand, #2b5bb8);
   font-weight: 700;
 }
 
@@ -337,6 +393,6 @@ function handleLogout() {
   bottom: -2px;
   height: 2px;
   border-radius: 9999px;
-  background: var(--blue, #2563eb);
+  background: linear-gradient(90deg, var(--brand, #2b5bb8), var(--brand-accent, #0f9f8f));
 }
 </style>
