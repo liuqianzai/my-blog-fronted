@@ -67,12 +67,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@vueuse/head'
 import { getArchives, type Archive } from '../api/archive'
 import { getArticles, type ArticleItem } from '../api/article'
 import { getConfigValue } from '../utils/config'
 
+const route = useRoute()
+const router = useRouter()
 const archives = ref<Archive[]>([])
 const archivesLoading = ref(true)
 const maxCount = computed(() => Math.max(...archives.value.map((a) => a.count), 1))
@@ -96,6 +99,29 @@ onMounted(async () => {
     archives.value = []
   } finally {
     archivesLoading.value = false
+  }
+
+  const initialMonth = Array.isArray(route.query.month) ? route.query.month[0] : route.query.month
+  if (initialMonth && typeof initialMonth === 'string') {
+    showMonthArticles(initialMonth)
+  }
+})
+
+watch(
+  () => route.query.month,
+  (monthParam) => {
+    const targetMonth = Array.isArray(monthParam) ? monthParam[0] : monthParam
+    if (targetMonth && typeof targetMonth === 'string' && (!dialogVisible.value || selectedMonth.value !== targetMonth)) {
+      showMonthArticles(targetMonth)
+    }
+  }
+)
+
+watch(dialogVisible, (visible) => {
+  if (!visible && route.query.month) {
+    const nextQuery = { ...route.query }
+    delete nextQuery.month
+    router.replace({ query: nextQuery })
   }
 })
 

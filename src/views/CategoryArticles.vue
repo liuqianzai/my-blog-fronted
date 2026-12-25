@@ -91,7 +91,15 @@
           <!-- 卡片内容区 -->
           <div class="card-body relative z-10 flex-1 flex flex-col p-5">
             <div class="flex items-center justify-between gap-2 text-xs text-text-sub mb-2.5">
-              <span class="font-mono">{{ formatDate(art.createTime) }}</span>
+              <div class="flex items-center gap-1.5">
+                <span
+                  v-if="art.isTop"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-primary"
+                >
+                  置顶
+                </span>
+                <span class="font-mono">{{ formatDate(art.createTime) }}</span>
+              </div>
               <span>{{ art.viewCount }} 次阅读</span>
             </div>
 

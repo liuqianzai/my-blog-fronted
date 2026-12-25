@@ -12,16 +12,25 @@
     </div>
 
     <!-- Desktop Navigation Links -->
-    <div class="hidden md:flex space-x-8 text-sm font-medium">
-      <router-link to="/" class="nav-link">首页</router-link>
-      <router-link to="/categories" class="nav-link">分类</router-link>
-      <router-link to="/archives" class="nav-link">归档</router-link>
-      <router-link to="/friends" class="nav-link">友链</router-link>
+    <div class="hidden md:flex items-center space-x-7 text-sm font-medium">
+      <router-link to="/" class="nav-link" :class="{ 'nav-link-active': isRouteActive('/') }">首页</router-link>
+      <router-link to="/categories" class="nav-link" :class="{ 'nav-link-active': isRouteActive('/categories') }">分类</router-link>
+      <router-link to="/archives" class="nav-link" :class="{ 'nav-link-active': isRouteActive('/archives') }">归档</router-link>
+      <router-link to="/friends" class="nav-link" :class="{ 'nav-link-active': isRouteActive('/friends') }">友链</router-link>
       <router-link
-        v-for="page in publishedPages"
+        v-if="!hasDynamicAboutPage"
+        to="/about"
+        class="nav-link"
+        :class="{ 'nav-link-active': isRouteActive('/about') }"
+      >
+        关于
+      </router-link>
+      <router-link
+        v-for="page in filteredPublishedPages"
         :key="page.id"
         :to="`/page/${page.slug}`"
         class="nav-link"
+        :class="{ 'nav-link-active': isRouteActive(`/page/${page.slug}`) }"
       >
         {{ page.title }}
       </router-link>
@@ -29,6 +38,19 @@
 
     <!-- Right Controls -->
     <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+      <!-- 全局快捷搜索按钮 (支持 Ctrl+K) -->
+      <button
+        type="button"
+        @click="emit('openSearch')"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/60 dark:border-gray-700/60 text-xs text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-700 transition-all cursor-pointer shrink-0"
+        title="站内搜索（快捷键 Ctrl+K）"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <span class="hidden lg:inline">搜索</span>
+      </button>
+
       <!-- Left / Center / Right Segmented Theme Switcher -->
       <div class="inline-flex items-center p-0.5 rounded-full bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/50 dark:border-gray-700/50 text-xs shadow-inner shrink-0">
         <!-- Left: Light / Sun -->
@@ -113,7 +135,7 @@
       <button
         type="button"
         @click="showMobileMenu = !showMobileMenu"
-        class="md:hidden p-1 text-gray-600 hover:text-primary rounded-lg hover:bg-gray-100/80 transition"
+        class="md:hidden p-1 text-gray-600 dark:text-gray-300 hover:text-primary rounded-lg hover:bg-gray-100/80 dark:hover:bg-gray-800/80 transition"
         aria-label="Toggle Menu"
       >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -135,17 +157,55 @@
   >
     <div
       v-if="showMobileMenu"
-      class="fixed top-16 left-0 w-full glass-card border-b border-gray-100/80 z-40 md:hidden px-4 py-3 shadow-lg space-y-2"
+      class="fixed top-16 left-0 w-full glass-card border-b border-gray-100/80 dark:border-gray-800/80 z-40 md:hidden px-4 py-3 shadow-lg space-y-1.5"
     >
-      <router-link to="/" class="block py-2 px-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary" @click="showMobileMenu = false">首页</router-link>
-      <router-link to="/categories" class="block py-2 px-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary" @click="showMobileMenu = false">分类</router-link>
-      <router-link to="/archives" class="block py-2 px-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary" @click="showMobileMenu = false">归档</router-link>
-      <router-link to="/friends" class="block py-2 px-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary" @click="showMobileMenu = false">友链</router-link>
       <router-link
-        v-for="page in publishedPages"
+        to="/"
+        class="block py-2 px-3 rounded-lg text-sm font-medium transition"
+        :class="isRouteActive('/') ? 'bg-blue-50 dark:bg-blue-950/50 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary'"
+        @click="showMobileMenu = false"
+      >
+        首页
+      </router-link>
+      <router-link
+        to="/categories"
+        class="block py-2 px-3 rounded-lg text-sm font-medium transition"
+        :class="isRouteActive('/categories') ? 'bg-blue-50 dark:bg-blue-950/50 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary'"
+        @click="showMobileMenu = false"
+      >
+        分类
+      </router-link>
+      <router-link
+        to="/archives"
+        class="block py-2 px-3 rounded-lg text-sm font-medium transition"
+        :class="isRouteActive('/archives') ? 'bg-blue-50 dark:bg-blue-950/50 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary'"
+        @click="showMobileMenu = false"
+      >
+        归档
+      </router-link>
+      <router-link
+        to="/friends"
+        class="block py-2 px-3 rounded-lg text-sm font-medium transition"
+        :class="isRouteActive('/friends') ? 'bg-blue-50 dark:bg-blue-950/50 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary'"
+        @click="showMobileMenu = false"
+      >
+        友链
+      </router-link>
+      <router-link
+        v-if="!hasDynamicAboutPage"
+        to="/about"
+        class="block py-2 px-3 rounded-lg text-sm font-medium transition"
+        :class="isRouteActive('/about') ? 'bg-blue-50 dark:bg-blue-950/50 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary'"
+        @click="showMobileMenu = false"
+      >
+        关于
+      </router-link>
+      <router-link
+        v-for="page in filteredPublishedPages"
         :key="page.id"
         :to="`/page/${page.slug}`"
-        class="block py-2 px-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary"
+        class="block py-2 px-3 rounded-lg text-sm font-medium transition"
+        :class="isRouteActive(`/page/${page.slug}`) ? 'bg-blue-50 dark:bg-blue-950/50 text-primary font-semibold' : 'text-gray-700 dark:text-gray-200 hover:bg-blue-50 dark:hover:bg-gray-800 hover:text-primary'"
         @click="showMobileMenu = false"
       >
         {{ page.title }}
@@ -185,8 +245,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../store/auth'
 import { loadConfigs, getConfigValue } from '../utils/config'
 import { getPublishedPages } from '../api/page'
@@ -199,10 +259,38 @@ interface PageItem {
   slug: string
 }
 
+const emit = defineEmits<{
+  (e: 'openSearch'): void
+}>()
+
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const publishedPages = ref<PageItem[]>([])
 const showMobileMenu = ref(false)
+
+// 排除与内置路由 /friends 重复的独立页，避免出现重复导航项
+const filteredPublishedPages = computed(() =>
+  publishedPages.value.filter((page) => page.slug !== 'friends')
+)
+
+const hasDynamicAboutPage = computed(() =>
+  publishedPages.value.some((page) => page.slug === 'about')
+)
+
+function isRouteActive(targetPath: string): boolean {
+  if (targetPath === '/') {
+    return route.path === '/'
+  }
+  return route.path === targetPath || route.path.startsWith(`${targetPath}/`)
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    showMobileMenu.value = false
+  }
+)
 
 onMounted(async () => {
   loadConfigs()
@@ -225,12 +313,30 @@ function handleLogout() {
 
 <style scoped>
 .nav-link {
+  position: relative;
   color: inherit;
   text-decoration: none;
-  transition: color 0.2s;
+  padding: 4px 0;
+  transition: color 0.2s ease;
 }
 
 .nav-link:hover {
-  color: var(--el-color-primary, #315fbd);
+  color: var(--blue, #2563eb);
+}
+
+.nav-link-active {
+  color: var(--blue, #2563eb);
+  font-weight: 700;
+}
+
+.nav-link-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--blue, #2563eb);
 }
 </style>

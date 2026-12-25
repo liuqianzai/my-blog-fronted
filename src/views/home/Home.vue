@@ -13,41 +13,70 @@
         v-model="keyword"
         placeholder="搜索文章…"
         clearable
+        @clear="handleSearch"
         @keyup.enter="handleSearch"
       >
         <template #prefix>
-          <span style="color: var(--muted)">🔍</span>
+          <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
         </template>
       </el-input>
       <el-button type="primary" round @click="handleSearch">搜索</el-button>
     </div>
 
-    <div class="filter-bar" v-if="categories.length">
-      <span class="filter-label">分类</span>
+    <div class="filter-bar" v-if="categories.length || activeTag || hasActiveFilters">
+      <template v-if="categories.length">
+        <span class="filter-label">分类</span>
+        <el-button
+          v-for="cat in categories"
+          :key="cat.id"
+          :type="selectedCategoryId === cat.id ? 'primary' : 'default'"
+          :plain="selectedCategoryId !== cat.id"
+          size="small"
+          round
+          @click="toggleCategory(cat.id)"
+        >
+          {{ cat.name }}
+        </el-button>
+      </template>
+
+      <template v-if="activeTag">
+        <span class="filter-label" style="margin-left: 6px">已选标签</span>
+        <span
+          class="active-tag-pill"
+          :style="{ background: activeTag.color, color: '#ffffff' }"
+        >
+          {{ activeTag.name }}
+        </span>
+      </template>
+
       <el-button
-        v-for="cat in categories"
-        :key="cat.id"
-        :type="selectedCategoryId === cat.id ? 'primary' : 'default'"
-        :plain="selectedCategoryId !== cat.id"
+        v-if="hasActiveFilters"
         size="small"
         round
-        @click="toggleCategory(cat.id)"
+        @click="clearAllFilters"
       >
-        {{ cat.name }}
-      </el-button>
-      <el-button
-        v-if="selectedCategoryId"
-        size="small"
-        round
-        @click="clearCategory"
-      >
-        清除
+        清除筛选
       </el-button>
     </div>
 
     <div class="journal-layout">
       <main class="journal-feed" aria-label="随笔列表">
-        <div v-if="loading" class="loading-state">加载中…</div>
+        <div v-if="loading" class="skeleton-feed" aria-label="加载中">
+          <div v-for="n in 4" :key="n" class="note-entry revealed">
+            <div class="note-date animate-pulse">
+              <div class="h-2.5 w-6 rounded bg-gray-200/80 dark:bg-slate-700/80"></div>
+              <div class="h-5 w-7 rounded bg-gray-200/80 dark:bg-slate-700/80 mt-1.5"></div>
+            </div>
+            <div class="note-content animate-pulse space-y-3">
+              <div class="h-3 w-36 rounded bg-gray-200/80 dark:bg-slate-700/80"></div>
+              <div class="h-6 w-3/4 rounded bg-gray-200/80 dark:bg-slate-700/80"></div>
+              <div class="h-3.5 w-full rounded bg-gray-200/70 dark:bg-slate-700/60"></div>
+              <div class="h-3.5 w-2/3 rounded bg-gray-200/70 dark:bg-slate-700/60"></div>
+            </div>
+          </div>
+        </div>
         <div v-else-if="!articles.length" class="empty-state">暂无文章</div>
         <article
           v-for="note in articles"
@@ -63,6 +92,7 @@
             <router-link :to="`/article/${note.id}`" class="note-link">
               <img v-if="note.cover" :src="note.cover" class="note-cover" :alt="note.title" loading="lazy" />
               <div class="note-meta">
+                <span v-if="note.isTop" class="top-badge">置顶</span>
                 <span>{{ note.category?.name || '随笔' }}</span>
                 <span>{{ note.viewCount }} 次阅读</span>
               </div>
@@ -73,7 +103,14 @@
               <span
                 v-for="tag in note.tags"
                 :key="tag.id"
-                :style="{ background: tag.color + '20', color: tag.color }"
+                class="note-tag-chip"
+                :class="{ 'is-selected': selectedTagId === tag.id }"
+                :style="
+                  selectedTagId === tag.id
+                    ? { background: tag.color, color: '#ffffff' }
+                    : { background: tag.color + '20', color: tag.color }
+                "
+                @click="toggleTag(tag.id)"
               >
                 {{ tag.name }}
               </span>
@@ -170,7 +207,13 @@
           <p class="aside-title">归档</p>
           <ul class="thought-list">
             <li v-for="arc in archives" :key="arc.month">
-              {{ arc.month }} ({{ arc.count }})
+              <router-link
+                :to="{ path: '/archives', query: { month: arc.month } }"
+                class="archive-aside-link"
+              >
+                <span>{{ arc.month }}</span>
+                <span class="archive-aside-count">{{ arc.count }} 篇</span>
+              </router-link>
             </li>
           </ul>
         </section>
@@ -181,7 +224,13 @@
             <span
               v-for="tag in tags"
               :key="tag.id"
-              :style="{ background: tag.color + '20', color: tag.color, cursor: 'pointer' }"
+              class="aside-tag-chip"
+              :class="{ 'is-selected': selectedTagId === tag.id }"
+              :style="
+                selectedTagId === tag.id
+                  ? { background: tag.color, color: '#ffffff', cursor: 'pointer' }
+                  : { background: tag.color + '20', color: tag.color, cursor: 'pointer' }
+              "
               @click="toggleTag(tag.id)"
             >
               {{ tag.name }}
@@ -233,9 +282,16 @@ function parsePositiveInt(raw: unknown): number | undefined {
 const keyword = ref((route.query.keyword as string) || '')
 const selectedCategoryId = ref<number | undefined>(parsePositiveInt(route.query.categoryId))
 const selectedTagId = ref<number | undefined>(parsePositiveInt(route.query.tagId))
-const page = ref(1)
+const page = ref(parsePositiveInt(route.query.page) || 1)
 const size = ref(10)
 const total = ref(0)
+
+const activeTag = computed(() =>
+  selectedTagId.value ? tags.value.find((t) => t.id === selectedTagId.value) || null : null
+)
+const hasActiveFilters = computed(
+  () => Boolean(selectedCategoryId.value || selectedTagId.value || keyword.value.trim())
+)
 
 // --- 哈基米音乐播放器彩蛋 ---
 const isPlayingHajimi = ref(false)
@@ -341,9 +397,10 @@ async function fetchArchives() {
 
 function syncRouteQuery() {
   const query: Record<string, string> = {}
-  if (keyword.value) query.keyword = keyword.value
+  if (keyword.value.trim()) query.keyword = keyword.value.trim()
   if (selectedCategoryId.value) query.categoryId = String(selectedCategoryId.value)
   if (selectedTagId.value) query.tagId = String(selectedTagId.value)
+  if (page.value > 1) query.page = String(page.value)
   router.replace({ query })
 }
 
@@ -360,8 +417,10 @@ function toggleCategory(id: number) {
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
 }
 
-function clearCategory() {
+function clearAllFilters() {
+  keyword.value = ''
   selectedCategoryId.value = undefined
+  selectedTagId.value = undefined
   page.value = 1
   syncRouteQuery()
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
@@ -375,20 +434,22 @@ function toggleTag(id: number) {
 }
 
 watch(
-  () => [route.query.categoryId, route.query.tagId, route.query.keyword],
-  ([newCat, newTag, newKw]) => {
+  () => [route.query.categoryId, route.query.tagId, route.query.keyword, route.query.page],
+  ([newCat, newTag, newKw, newPage]) => {
     const nextCat = parsePositiveInt(newCat)
     const nextTag = parsePositiveInt(newTag)
     const nextKw = (Array.isArray(newKw) ? newKw[0] : newKw) || ''
+    const nextPage = parsePositiveInt(newPage) || 1
     if (
       nextCat !== selectedCategoryId.value ||
       nextTag !== selectedTagId.value ||
-      nextKw !== keyword.value
+      nextKw !== keyword.value ||
+      nextPage !== page.value
     ) {
       selectedCategoryId.value = nextCat
       selectedTagId.value = nextTag
       keyword.value = nextKw
-      page.value = 1
+      page.value = nextPage
       fetchArticles().then(() => nextTick().then(observeScrollReveal))
     }
   }
@@ -396,7 +457,9 @@ watch(
 
 function handlePageChange(p: number) {
   page.value = p
+  syncRouteQuery()
   fetchArticles().then(() => nextTick().then(observeScrollReveal))
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 let revealObserver: IntersectionObserver | null = null
@@ -703,6 +766,64 @@ onUnmounted(() => {
   background: rgba(49, 95, 189, 0.08);
   font-size: 0.76rem;
   font-weight: 750;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.note-tag-chip {
+  cursor: pointer;
+}
+
+.note-tag-chip:hover,
+.aside-tag-chip:hover {
+  transform: translateY(-1px);
+}
+
+.note-tag-chip.is-selected,
+.aside-tag-chip.is-selected {
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+.active-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.top-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--blue);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.note-meta .top-badge + span::before {
+  content: none;
+  margin-right: 0;
+}
+
+.archive-aside-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.archive-aside-link:hover {
+  color: var(--blue);
+}
+
+.archive-aside-count {
+  font-size: 0.76rem;
+  opacity: 0.8;
 }
 
 .quiet-aside {
