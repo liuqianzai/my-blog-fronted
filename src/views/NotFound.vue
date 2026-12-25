@@ -10,3 +10,12 @@
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { useHead } from '@vueuse/head'
+import { getConfigValue } from '../utils/config'
+
+useHead({
+  title: () => `页面未找到 · ${getConfigValue('site_title', "Liu Yang's Blog")}`,
+})
+</script>

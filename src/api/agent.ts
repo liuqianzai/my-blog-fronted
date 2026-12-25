@@ -64,9 +64,10 @@ export const reportAgentBubble = (data: AgentEventDTO) =>
 /**
  * 获取相关文章推荐 (Item-to-Item)
  */
-export const getRelatedArticles = (articleId: number, limit = 5) =>
+export const getRelatedArticles = (articleId: number, limit = 5, silent = false) =>
   request.get<any, ArticleSimpleVO[]>('/agent/recommend/related', {
     params: { articleId, limit },
+    silent,
   })
 
 /**

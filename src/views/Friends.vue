@@ -29,7 +29,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useHead } from '@vueuse/head'
 import { getFriendLinks, type FriendLink } from '../api/friendLink'
+import { getConfigValue } from '../utils/config'
+
+useHead({
+  title: () => `友情链接 · ${getConfigValue('site_title', "Liu Yang's Blog")}`,
+})
 
 const links = ref<FriendLink[]>([])
 const loading = ref(false)

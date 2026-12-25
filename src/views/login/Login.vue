@@ -158,8 +158,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useHead } from '@vueuse/head'
 import { useAuthStore } from '../../store/auth'
 import { themeMode, setThemeMode } from '../../utils/theme'
+import { getConfigValue } from '../../utils/config'
+
+useHead({
+  title: () => `管理后台登录 · ${getConfigValue('site_title', "Liu Yang's Blog")}`,
+})
 
 const router = useRouter()
 const auth = useAuthStore()

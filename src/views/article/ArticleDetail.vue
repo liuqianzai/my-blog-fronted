@@ -14,31 +14,60 @@
           <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-text-main leading-tight tracking-tight">
             {{ article.title }}
           </h1>
-          <div class="flex flex-wrap items-center gap-4 mt-4 text-sm text-text-sub">
-            <span>{{ article.createTime?.slice(0, 10) }}</span>
-            <span>{{ article.viewCount }} 阅读</span>
-            <span v-if="article.category" class="font-medium text-primary">{{ article.category.name }}</span>
-            <span
-              v-if="article.status === false"
-              class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-            >
-              草稿预览
-            </span>
+          <div class="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm text-text-sub">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              <span>发布于 {{ article.createTime?.slice(0, 10) }}</span>
+              <span v-if="showUpdateDate">更新于 {{ article.updateTime?.slice(0, 10) }}</span>
+              <span>约 {{ readingStats.wordCount }} 字</span>
+              <span>预计阅读 {{ readingStats.minutes }} 分钟</span>
+              <span>{{ article.viewCount }} 阅读</span>
+              <router-link
+                v-if="article.category"
+                :to="`/categories/${article.category.id}`"
+                class="font-medium text-primary hover:underline no-underline"
+              >
+                {{ article.category.name }}
+              </router-link>
+              <span
+                v-if="article.status === false"
+                class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
+              >
+                草稿预览
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                @click="copyArticleLink"
+                class="px-3 py-1 rounded-full text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:text-primary hover:border-primary/50 transition"
+              >
+                复制链接
+              </button>
+              <router-link
+                v-if="auth.isAuthenticated"
+                :to="`/admin/articles/${article.id}/edit`"
+                class="px-3 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-primary border border-blue-200/70 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-950/80 transition no-underline"
+              >
+                编辑文章
+              </router-link>
+            </div>
           </div>
           <div class="flex flex-wrap gap-2 mt-4" v-if="article.tags?.length">
-            <span
+            <router-link
               v-for="tag in article.tags"
               :key="tag.id"
-              class="px-3 py-1 rounded-full text-xs font-semibold"
+              :to="{ path: '/', query: { tagId: String(tag.id) } }"
+              class="px-3 py-1 rounded-full text-xs font-semibold no-underline hover:opacity-85 transition"
               :style="{ color: tag.color, background: tag.color + '18' }"
             >
               {{ tag.name }}
-            </span>
+            </router-link>
           </div>
         </div>
 
-        <!-- 正文区域：完全透明融入背景，彻底消除黑框，绑定唯一 Key 保证二次编辑实时重建正文与目录锚点 -->
-        <div class="article-preview-container">
+        <!-- 正文区域：完全透明融入背景，彻底消除黑框，支持点击正文图片灯箱放大 -->
+        <div class="article-preview-container" @click="handleArticleContentClick">
           <MdPreview
             :key="previewKey"
             :editorId="editorId"
@@ -99,6 +128,51 @@
           </div>
         </div>
 
+        <!-- 文末相关推荐文章区 -->
+        <section
+          v-if="relatedArticles.length"
+          class="mt-12 border-t border-gray-100 dark:border-gray-800/80 pt-8"
+        >
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-text-main">相关推荐</h3>
+            <router-link
+              v-if="article.category"
+              :to="`/categories/${article.category.id}`"
+              class="text-xs text-primary hover:underline no-underline font-medium"
+            >
+              更多同分类文章
+            </router-link>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <router-link
+              v-for="item in relatedArticles"
+              :key="item.id"
+              :to="`/article/${item.id}`"
+              class="p-4 glass-card rounded-2xl hover:border-primary/40 hover:-translate-y-0.5 transition-all no-underline flex gap-3 items-start group"
+            >
+              <img
+                v-if="item.cover"
+                :src="item.cover"
+                :alt="item.title"
+                loading="lazy"
+                class="w-16 h-16 rounded-xl object-cover shrink-0"
+              />
+              <div class="flex-1 min-w-0">
+                <h4 class="text-sm font-bold text-text-main group-hover:text-primary line-clamp-1 transition-colors">
+                  {{ item.title }}
+                </h4>
+                <p class="text-xs text-text-sub line-clamp-2 mt-1 leading-relaxed">
+                  {{ item.summary || item.matchReason || '点击阅读文章详情' }}
+                </p>
+                <div class="flex items-center gap-2 mt-2 text-[11px] text-text-sub">
+                  <span v-if="item.categoryName" class="text-primary font-medium">{{ item.categoryName }}</span>
+                  <span>{{ item.viewCount }} 次阅读</span>
+                </div>
+              </div>
+            </router-link>
+          </div>
+        </section>
+
         <!-- 发表评论区域 -->
         <div class="mt-14 border-t border-gray-100 dark:border-gray-800/80 pt-8">
           <h3 class="text-lg font-bold mb-4 text-text-main">发表评论</h3>
@@ -107,22 +181,31 @@
               <input
                 v-model="commentForm.nickname"
                 placeholder="称呼 *"
+                maxlength="32"
                 required
                 class="flex-1 px-4 py-2.5 border rounded-xl text-sm bg-white/70 dark:bg-gray-800/70 dark:border-gray-700/80 text-text-main backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
               />
               <input
                 v-model="commentForm.email"
-                placeholder="邮箱"
+                type="email"
+                placeholder="邮箱（选填，用于联系与提醒）"
+                maxlength="80"
                 class="flex-1 px-4 py-2.5 border rounded-xl text-sm bg-white/70 dark:bg-gray-800/70 dark:border-gray-700/80 text-text-main backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
               />
             </div>
-            <textarea
-              v-model="commentForm.content"
-              placeholder="评论内容 *"
-              required
-              rows="4"
-              class="w-full px-4 py-2.5 border rounded-xl text-sm resize-none bg-white/70 dark:bg-gray-800/70 dark:border-gray-700/80 text-text-main backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
-            ></textarea>
+            <div class="relative">
+              <textarea
+                v-model="commentForm.content"
+                placeholder="评论内容 *"
+                maxlength="500"
+                required
+                rows="4"
+                class="w-full px-4 py-2.5 border rounded-xl text-sm resize-none bg-white/70 dark:bg-gray-800/70 dark:border-gray-700/80 text-text-main backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+              ></textarea>
+              <span class="absolute right-3 bottom-2.5 text-[11px] text-text-sub font-mono">
+                {{ commentForm.content.length }} / 500
+              </span>
+            </div>
             <button
               type="submit"
               :disabled="submittingComment"
@@ -135,7 +218,7 @@
 
         <!-- 评论列表 -->
         <div class="mt-10 space-y-4">
-          <h3 class="text-lg font-bold text-text-main">评论（{{ comments.length }}）</h3>
+          <h3 class="text-lg font-bold text-text-main">评论（{{ commentTotal }}）</h3>
           <div
             v-for="c in comments"
             :key="c.id"
@@ -145,9 +228,19 @@
               <strong class="text-text-main">{{ c.nickname }}</strong>
               <span class="text-text-sub text-xs">{{ c.createTime?.slice(0, 10) }}</span>
             </div>
-            <p class="mt-2 text-sm leading-relaxed text-text-main">{{ c.content }}</p>
+            <p class="mt-2 text-sm leading-relaxed text-text-main whitespace-pre-wrap">{{ c.content }}</p>
           </div>
           <div v-if="!comments.length" class="text-text-sub text-sm py-8 text-center">暂无评论</div>
+          <div v-if="commentTotal > commentSize" class="flex justify-center pt-4">
+            <el-pagination
+              background
+              layout="prev, pager, next"
+              :total="commentTotal"
+              :page-size="commentSize"
+              :current-page="commentPage"
+              @current-change="handleCommentPageChange"
+            />
+          </div>
         </div>
       </main>
 
@@ -212,7 +305,13 @@
                   </svg>
                   文章目录
                 </span>
-                <button @click="showMobileToc = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-lg leading-none">✕</button>
+                <button
+                  type="button"
+                  @click="showMobileToc = false"
+                  class="px-2 py-0.5 text-xs font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200 rounded transition"
+                >
+                  关闭
+                </button>
               </div>
               <div class="flex-1 overflow-y-auto custom-scrollbar">
                 <MdCatalog
@@ -231,6 +330,61 @@
         </transition>
       </Teleport>
     </div>
+
+    <!-- 正文图片全屏灯箱预览 -->
+    <Teleport to="body">
+      <transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="lightboxImage"
+          class="fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+          @click.self="closeLightbox"
+        >
+          <div class="absolute top-4 right-4 flex items-center gap-2 z-10">
+            <button
+              type="button"
+              @click="lightboxZoomed = !lightboxZoomed"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/15 hover:bg-white/25 text-white transition"
+            >
+              {{ lightboxZoomed ? '还原' : '放大' }}
+            </button>
+            <a
+              :href="lightboxImage.src"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/15 hover:bg-white/25 text-white no-underline transition"
+            >
+              原图
+            </a>
+            <button
+              type="button"
+              @click="closeLightbox"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/20 hover:bg-white/30 text-white transition"
+            >
+              关闭
+            </button>
+          </div>
+          <div class="max-w-[92vw] max-h-[84vh] overflow-auto flex items-center justify-center">
+            <img
+              :src="lightboxImage.src"
+              :alt="lightboxImage.alt"
+              class="rounded-xl shadow-2xl transition-transform duration-200 select-none cursor-zoom-in"
+              :class="lightboxZoomed ? 'max-w-none max-h-none cursor-zoom-out' : 'max-w-[90vw] max-h-[80vh] object-contain'"
+              @click="lightboxZoomed = !lightboxZoomed"
+            />
+          </div>
+          <p v-if="lightboxImage.alt" class="mt-3 text-xs text-gray-300 max-w-xl text-center truncate">
+            {{ lightboxImage.alt }}
+          </p>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 
   <div v-else-if="loading" class="text-center py-24 text-text-sub flex flex-col items-center justify-center gap-3">
@@ -272,13 +426,18 @@ import type { HeadList } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
 import { getArticleDetail, getAdminArticleDetail, type ArticleItem } from '../../api/article'
 import { getComments, submitComment, type Comment } from '../../api/comment'
+import { getRelatedArticles, type ArticleSimpleVO } from '../../api/agent'
 import { isDark } from '../../utils/theme'
 import { isTokenExpired } from '../../utils/token'
+import { getConfigValue } from '../../utils/config'
 import { extractAttachmentsFromContent } from '../../utils/markdownExport'
 import { extractCleanFilename } from '../../utils/markdownParser'
 import { ensureMdConfig } from '../../utils/mdConfig'
 import { ElMessage } from 'element-plus/es/components/message/index'
 import { useAgentStore } from '../../store/agent'
+import { useAuthStore } from '../../store/auth'
+
+const COMMENT_VISITOR_STORAGE_KEY = 'blog_comment_visitor'
 
 const MdPreview = defineAsyncComponent(async () => {
   const [mod] = await Promise.all([import('md-editor-v3'), ensureMdConfig()])
@@ -292,12 +451,66 @@ const MdCatalog = defineAsyncComponent(async () => {
 
 const route = useRoute()
 const agentStore = useAgentStore()
+const auth = useAuthStore()
 const article = ref<ArticleItem | null>(null)
+const relatedArticles = ref<ArticleSimpleVO[]>([])
 const loading = ref(true)
 const loadError = ref('')
 const comments = ref<Comment[]>([])
-const commentForm = ref({ nickname: '', email: '', content: '' })
+const commentTotal = ref(0)
+const commentPage = ref(1)
+const commentSize = 10
+const commentForm = ref(loadSavedVisitorForm())
 const submittingComment = ref(false)
+const lightboxImage = ref<{ src: string; alt: string } | null>(null)
+const lightboxZoomed = ref(false)
+
+function loadSavedVisitorForm() {
+  try {
+    const raw = localStorage.getItem(COMMENT_VISITOR_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      return {
+        nickname: typeof parsed?.nickname === 'string' ? parsed.nickname : '',
+        email: typeof parsed?.email === 'string' ? parsed.email : '',
+        content: '',
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { nickname: '', email: '', content: '' }
+}
+
+function saveVisitorInfo(nickname: string, email: string) {
+  try {
+    localStorage.setItem(COMMENT_VISITOR_STORAGE_KEY, JSON.stringify({ nickname, email }))
+  } catch {
+    // ignore
+  }
+}
+
+const showUpdateDate = computed(() => {
+  const created = article.value?.createTime?.slice(0, 10)
+  const updated = article.value?.updateTime?.slice(0, 10)
+  return Boolean(updated && created && updated !== created)
+})
+
+const readingStats = computed(() => {
+  const raw = article.value?.content || ''
+  if (!raw) return { wordCount: 0, minutes: 1 }
+  const plain = raw
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_~\-|]/g, ' ')
+  const chineseChars = (plain.match(/[\u4e00-\u9fa5]/g) || []).length
+  const latinWords = (plain.replace(/[\u4e00-\u9fa5]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length
+  const wordCount = chineseChars + latinWords
+  const minutes = Math.max(1, Math.ceil(wordCount / 350))
+  return { wordCount, minutes }
+})
 
 const editorId = computed(() => `article-preview-${article.value?.id || 0}`)
 const previewKey = computed(() => `${article.value?.id || 0}-${article.value?.updateTime || ''}-${article.value?.content?.length || 0}`)
@@ -313,12 +526,59 @@ function customMdHeadingId({ index }: { text: string; level: number; index: numb
 }
 
 useHead({
-  title: () => article.value?.title || '文章详情',
+  title: () => {
+    const siteTitle = getConfigValue('site_title', "Liu Yang's Blog")
+    return article.value?.title ? `${article.value.title} · ${siteTitle}` : `文章详情 · ${siteTitle}`
+  },
   meta: [
     { name: 'description', content: () => article.value?.summary || '' },
-    { name: 'keywords', content: () => article.value?.tags?.map(t => t.name).join(',') || '' }
-  ]
+    { name: 'keywords', content: () => article.value?.tags?.map((t) => t.name).join(',') || '' },
+    { property: 'og:type', content: 'article' },
+    { property: 'og:title', content: () => article.value?.title || getConfigValue('site_title', "Liu Yang's Blog") },
+    { property: 'og:description', content: () => article.value?.summary || '' },
+    { property: 'og:image', content: () => article.value?.cover || '/avatar.jpg' },
+  ],
 })
+
+function copyArticleLink() {
+  const url = window.location.href
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url)
+    ElMessage.success('已复制文章链接')
+  } else {
+    const input = document.createElement('input')
+    input.value = url
+    document.body.appendChild(input)
+    input.select()
+    try {
+      document.execCommand('copy')
+      ElMessage.success('已复制文章链接')
+    } catch {
+      ElMessage.error('复制失败，请手动复制')
+    }
+    document.body.removeChild(input)
+  }
+}
+
+function handleArticleContentClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  if (!target || target.tagName !== 'IMG') return
+  const img = target as HTMLImageElement
+  if (!img.src) return
+  lightboxImage.value = { src: img.src, alt: img.alt || '' }
+  lightboxZoomed.value = false
+}
+
+function closeLightbox() {
+  lightboxImage.value = null
+  lightboxZoomed.value = false
+}
+
+function handleLightboxKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && lightboxImage.value) {
+    closeLightbox()
+  }
+}
 
 function handleGetCatalog(list: HeadList[]) {
   catalogList.value = list
@@ -497,16 +757,38 @@ async function fetchArticle(isSilentRefresh = false) {
   }
 }
 
+async function fetchRelatedArticles() {
+  const rawId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id
+  const id = Number(rawId)
+  if (!Number.isInteger(id) || id <= 0) {
+    relatedArticles.value = []
+    return
+  }
+  try {
+    const list = await getRelatedArticles(id, 4, true)
+    relatedArticles.value = (list || []).filter((item) => item.id !== id).slice(0, 4)
+  } catch {
+    relatedArticles.value = []
+  }
+}
+
 async function fetchComments() {
   const rawId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id
   const id = Number(rawId)
   if (!Number.isInteger(id) || id <= 0) return
   try {
-    const res = await getComments({ articleId: id })
+    const res = await getComments({ articleId: id, page: commentPage.value, size: commentSize })
     comments.value = res?.records || []
+    commentTotal.value = res?.total ?? comments.value.length
   } catch {
     comments.value = []
+    commentTotal.value = 0
   }
+}
+
+function handleCommentPageChange(nextPage: number) {
+  commentPage.value = nextPage
+  fetchComments()
 }
 
 async function submitCommentForm() {
@@ -514,15 +796,22 @@ async function submitCommentForm() {
   const articleId = Number(route.params.id)
   if (!Number.isInteger(articleId) || articleId <= 0) return
 
+  const nickname = commentForm.value.nickname.trim()
+  const email = commentForm.value.email.trim()
+  const content = commentForm.value.content.trim()
+  if (!nickname || !content) return
+
   submittingComment.value = true
   try {
     await submitComment({
       articleId,
-      nickname: commentForm.value.nickname.trim(),
-      email: commentForm.value.email.trim() || undefined,
-      content: commentForm.value.content.trim(),
+      nickname,
+      email: email || undefined,
+      content,
     })
-    commentForm.value = { nickname: '', email: '', content: '' }
+    saveVisitorInfo(nickname, email)
+    commentForm.value = { nickname, email, content: '' }
+    commentPage.value = 1
     ElMessage.success('评论提交成功，审核通过后将展示')
     fetchComments()
   } catch {
@@ -568,10 +857,14 @@ function handleVisibilityChange() {
 watch(() => route.params.id, () => {
   if (readingTimer) clearTimeout(readingTimer)
   article.value = null
+  relatedArticles.value = []
   catalogList.value = []
   loadError.value = ''
+  commentPage.value = 1
+  closeLightbox()
   fetchArticle(false)
   fetchComments()
+  fetchRelatedArticles()
   // 切换新文章后重新开始 30 秒停留计时
   readingTimer = setTimeout(() => {
     checkDeepReading()
@@ -582,7 +875,9 @@ onMounted(() => {
   scrollElement.value = document.documentElement
   fetchArticle(false)
   fetchComments()
+  fetchRelatedArticles()
   window.addEventListener('scroll', updateReadProgress, { passive: true })
+  window.addEventListener('keydown', handleLightboxKeydown)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 
   // 访客在当前文章详情页停留满 30 秒触发深度阅读感知
@@ -594,6 +889,7 @@ onMounted(() => {
 onUnmounted(() => {
   if (readingTimer) clearTimeout(readingTimer)
   window.removeEventListener('scroll', updateReadProgress)
+  window.removeEventListener('keydown', handleLightboxKeydown)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
@@ -637,6 +933,10 @@ onUnmounted(() => {
   line-height: 1.9;
   margin-top: 1em;
   margin-bottom: 1em;
+}
+
+.article-preview-container :deep(img) {
+  cursor: zoom-in;
 }
 
 /* Mermaid 流程图与图表渲染优化：居中排版、背景自适应与横向滚动支持 */
