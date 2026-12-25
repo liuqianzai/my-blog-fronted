@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-6">
+  <div class="admin-tags-page space-y-6">
     <!-- 页面标题 -->
     <div class="flex items-center justify-between">
       <div>
@@ -349,11 +349,13 @@ async function handleDelete(id: number) {
 }
 
 :deep(.el-color-picker__trigger:hover) {
-  border-color: var(--el-color-primary, #315fbd);
+  border-color: var(--el-color-primary, #2b5bb8);
 }
+</style>
 
-.dark :deep(.el-color-picker__trigger) {
-  border-color: rgba(55, 65, 81, 1);
-  background-color: rgba(31, 41, 55, 1);
+<style>
+html.dark .admin-tags-page .el-color-picker__trigger {
+  border-color: #334155;
+  background-color: #1e293b;
 }
 </style>

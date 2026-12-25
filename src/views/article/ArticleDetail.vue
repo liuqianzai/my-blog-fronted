@@ -966,16 +966,6 @@ onUnmounted(() => {
   display: block;
 }
 
-:global(.dark) .article-preview-container :deep(.md-editor-mermaid) {
-  background-color: rgba(30, 41, 59, 0.5);
-  border-color: rgba(51, 65, 85, 0.7);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
-}
-
-:global(.dark) .article-preview-container :deep(.md-editor-mermaid:hover) {
-  box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.4);
-}
-
 /* 目录菜单细节优化 */
 :deep(.md-editor-catalog) {
   font-size: 0.82rem;
@@ -990,12 +980,24 @@ onUnmounted(() => {
 
 :deep(.md-editor-catalog-link:hover) {
   background: rgba(148, 163, 184, 0.12);
-  color: var(--el-color-primary, #315fbd);
+  color: var(--brand, #2b5bb8);
 }
 
 :deep(.md-editor-catalog-active > .md-editor-catalog-link) {
-  color: var(--el-color-primary, #315fbd) !important;
+  color: var(--brand, #2b5bb8) !important;
   font-weight: 700;
-  background: rgba(37, 99, 235, 0.1);
+  background: rgba(43, 91, 184, 0.14);
+}
+</style>
+
+<style>
+html.dark .article-preview-container .md-editor-mermaid {
+  background-color: rgba(15, 23, 42, 0.72);
+  border-color: rgba(51, 65, 85, 0.75);
+  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+html.dark .article-preview-container .md-editor-mermaid:hover {
+  box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.45);
 }
 </style>

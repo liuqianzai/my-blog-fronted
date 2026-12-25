@@ -720,7 +720,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(43, 91, 184, 0.16);
+  border: 1px solid var(--surface-border);
   border-radius: 16px;
   background: var(--paper);
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.055);
@@ -747,7 +747,7 @@ onUnmounted(() => {
   border-radius: var(--radius-card);
   background:
     linear-gradient(var(--paper-strong), var(--paper-strong)) padding-box,
-    linear-gradient(135deg, rgba(43, 91, 184, 0.2), rgba(15, 159, 143, 0.12), rgba(255, 255, 255, 0.28)) border-box;
+    linear-gradient(135deg, rgba(43, 91, 184, 0.2), rgba(15, 159, 143, 0.12), var(--card-border-rim, rgba(255, 255, 255, 0.28))) border-box;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.05);
   backdrop-filter: blur(18px);
   transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
@@ -795,7 +795,7 @@ onUnmounted(() => {
   object-fit: cover;
   border-radius: 14px;
   margin-bottom: 14px;
-  background: linear-gradient(135deg, #e2e8f0, #f8fafc);
+  background: var(--cover-placeholder, linear-gradient(135deg, #e2e8f0, #f8fafc));
 }
 
 .note-meta {
@@ -907,7 +907,7 @@ onUnmounted(() => {
   height: 54px;
   flex: 0 0 auto;
   border-radius: 16px;
-  background: #eef4ff;
+  background: var(--avatar-bg, #eef4ff);
   position: relative;
   overflow: hidden;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);

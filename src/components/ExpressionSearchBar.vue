@@ -573,29 +573,10 @@ defineExpose({
     0 0 0 3px rgba(43, 91, 184, 0.14);
 }
 
-:global(html.dark) .expr-search-shell {
-  background: rgba(15, 23, 42, 0.78);
-  border-color: rgba(51, 65, 85, 0.85);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-}
-
-:global(html.dark) .expr-search-shell.is-focused {
-  border-color: var(--brand, #60a5fa);
-  box-shadow:
-    0 14px 36px rgba(0, 0, 0, 0.36),
-    0 0 0 3px rgba(96, 165, 250, 0.18);
-}
-
 .expr-chip-category {
   background: rgba(43, 91, 184, 0.12);
   color: var(--brand, #2b5bb8);
   border: 1px solid rgba(43, 91, 184, 0.28);
-}
-
-:global(html.dark) .expr-chip-category {
-  background: rgba(96, 165, 250, 0.18);
-  color: #93c5fd;
-  border-color: rgba(96, 165, 250, 0.36);
 }
 
 .expr-trigger-pill {
@@ -626,11 +607,6 @@ defineExpose({
   -webkit-backdrop-filter: blur(20px);
 }
 
-:global(html.dark) .expr-dropdown {
-  background: rgba(15, 23, 42, 0.96);
-  border-color: rgba(51, 65, 85, 0.9);
-}
-
 .expr-option {
   border: 1px solid transparent;
 }
@@ -641,18 +617,56 @@ defineExpose({
   border-color: rgba(43, 91, 184, 0.2);
 }
 
-:global(html.dark) .expr-option:hover,
-:global(html.dark) .expr-option.is-active {
-  background: rgba(96, 165, 250, 0.14);
-  border-color: rgba(96, 165, 250, 0.28);
-}
-
 .expr-syntax-badge {
   background: rgba(43, 91, 184, 0.12);
   color: var(--brand, #2b5bb8);
 }
+</style>
 
-:global(html.dark) .expr-syntax-badge {
+<style>
+html.dark .expr-search-root .expr-search-shell {
+  background: rgba(15, 23, 42, 0.86);
+  border-color: rgba(51, 65, 85, 0.85);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+}
+
+html.dark .expr-search-root .expr-search-shell.is-focused {
+  border-color: var(--brand, #60a5fa);
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.44),
+    0 0 0 3px rgba(96, 165, 250, 0.18);
+}
+
+html.dark .expr-search-root .expr-chip-category {
+  background: rgba(96, 165, 250, 0.18);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.36);
+}
+
+html.dark .expr-search-root .expr-trigger-pill {
+  background: rgba(30, 41, 59, 0.9);
+  color: #94a3b8;
+  border-color: rgba(51, 65, 85, 0.7);
+}
+
+html.dark .expr-search-root .expr-trigger-pill:hover {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+html.dark .expr-search-root .expr-dropdown {
+  background: rgba(11, 18, 34, 0.97);
+  border-color: rgba(51, 65, 85, 0.9);
+}
+
+html.dark .expr-search-root .expr-option:hover,
+html.dark .expr-search-root .expr-option.is-active {
+  background: rgba(96, 165, 250, 0.14);
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+html.dark .expr-search-root .expr-syntax-badge {
   background: rgba(96, 165, 250, 0.2);
   color: #93c5fd;
 }

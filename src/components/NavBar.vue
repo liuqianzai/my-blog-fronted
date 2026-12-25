@@ -7,7 +7,7 @@
     <div class="flex items-center gap-2.5 shrink-0">
       <router-link
         to="/"
-        class="text-base sm:text-xl md:text-2xl font-bold text-primary tracking-tight cursor-pointer no-underline whitespace-nowrap max-w-[148px] sm:max-w-none truncate"
+        class="text-base sm:text-xl md:text-2xl font-bold text-primary dark:text-blue-400 tracking-tight cursor-pointer no-underline whitespace-nowrap max-w-[148px] sm:max-w-none truncate"
       >
         {{ getConfigValue('site_title', "Liu Yang's Blog") }}
       </router-link>
@@ -130,7 +130,7 @@
 
       <template v-if="auth.isAuthenticated">
         <el-dropdown trigger="click">
-          <button class="bg-primary text-white px-3 py-1 sm:px-4 sm:py-1 rounded-full text-xs sm:text-sm font-medium hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95 whitespace-nowrap">
+          <button class="bg-primary text-white px-3 py-1 sm:px-4 sm:py-1 rounded-full text-xs sm:text-sm font-medium hover:shadow-lg hover:shadow-primary/30 transition-all active:scale-95 whitespace-nowrap">
             {{ auth.nickname || auth.username }}
           </button>
           <template #dropdown>
@@ -143,7 +143,7 @@
       </template>
       <template v-else>
         <router-link to="/login">
-          <button class="bg-primary text-white px-3 py-1 sm:px-4 sm:py-1 rounded-full text-xs sm:text-sm font-medium hover:shadow-lg hover:shadow-blue-200 transition-all active:scale-95 whitespace-nowrap">
+          <button class="bg-primary text-white px-3 py-1 sm:px-4 sm:py-1 rounded-full text-xs sm:text-sm font-medium hover:shadow-lg hover:shadow-primary/30 transition-all active:scale-95 whitespace-nowrap">
             登录
           </button>
         </router-link>
@@ -175,7 +175,7 @@
   >
     <div
       v-if="showMobileMenu"
-      class="fixed top-16 left-0 w-full glass-card border-b border-gray-100/80 dark:border-gray-800/80 z-40 md:hidden px-4 py-3 shadow-lg space-y-1.5"
+      class="fixed top-16 left-0 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border-b border-gray-200/80 dark:border-slate-800 z-40 md:hidden px-4 py-3 shadow-lg space-y-1.5"
     >
       <router-link
         to="/"
@@ -355,22 +355,16 @@ function handleLogout() {
 
 <style scoped>
 .nav-bar-scrolled {
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: var(--nav-scrolled-bg, rgba(255, 255, 255, 0.92));
   border-bottom: 1px solid var(--surface-border);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+  box-shadow: var(--nav-scrolled-shadow, 0 8px 28px rgba(15, 23, 42, 0.07));
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
 
-:global(html.dark) .nav-bar-scrolled {
-  background-color: rgba(11, 17, 32, 0.92);
-  border-bottom: 1px solid rgba(51, 65, 85, 0.8);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
-}
-
 .nav-link {
   position: relative;
-  color: inherit;
+  color: var(--text-main);
   text-decoration: none;
   padding: 4px 0;
   transition: color 0.2s ease;

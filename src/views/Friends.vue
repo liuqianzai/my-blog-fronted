@@ -100,7 +100,7 @@ onMounted(async () => {
   height: 48px;
   border-radius: 12px;
   object-fit: cover;
-  background: #eef4ff;
+  background: var(--avatar-bg, #eef4ff);
   flex-shrink: 0;
 }
 

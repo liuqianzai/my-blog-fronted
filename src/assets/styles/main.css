@@ -18,6 +18,11 @@
     --surface-card: rgba(255, 255, 255, 0.78);
     --surface-strong: rgba(255, 255, 255, 0.90);
     --surface-border: rgba(203, 213, 225, 0.65);
+    --nav-scrolled-bg: rgba(255, 255, 255, 0.92);
+    --nav-scrolled-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+    --card-border-rim: rgba(255, 255, 255, 0.28);
+    --cover-placeholder: linear-gradient(135deg, #e2e8f0, #f8fafc);
+    --avatar-bg: #eef4ff;
     --grid-line-1: rgba(148, 163, 184, 0.07);
     --grid-line-2: rgba(148, 163, 184, 0.06);
 
@@ -55,12 +60,17 @@ html.dark {
     --brand-hover: #3B82F6;
     --brand-accent: #2DD4BF;
 
-    --bg-main: #0B1120;
+    --bg-main: #090E1A;
     --text-main: #F1F5F9;
     --text-sub: #94A3B8;
-    --surface-card: rgba(15, 23, 42, 0.76);
-    --surface-strong: rgba(15, 23, 42, 0.88);
+    --surface-card: rgba(15, 23, 42, 0.82);
+    --surface-strong: rgba(15, 23, 42, 0.92);
     --surface-border: rgba(51, 65, 85, 0.72);
+    --nav-scrolled-bg: rgba(9, 14, 26, 0.92);
+    --nav-scrolled-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --card-border-rim: rgba(148, 163, 184, 0.14);
+    --cover-placeholder: linear-gradient(135deg, #1e293b, #0f172a);
+    --avatar-bg: #1e293b;
     --grid-line-1: rgba(51, 65, 85, 0.2);
     --grid-line-2: rgba(51, 65, 85, 0.14);
 
@@ -71,6 +81,18 @@ html.dark {
     --el-color-primary-light-8: #1E3A8A;
     --el-color-primary-light-9: #172554;
     --el-color-primary-dark-2: #93C5FD;
+}
+
+html {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+}
+
+/* 暗色模式下统一提亮品牌文字主色，确保所有链接与高亮字在深底上清晰可读 */
+html.dark .text-primary,
+html.dark .hover\:text-primary:hover,
+html.dark .group:hover .group-hover\:text-primary {
+    color: var(--brand);
 }
 
 body {
@@ -128,9 +150,9 @@ html.dark .glass-card {
 }
 
 html.dark .reading-surface {
-    background: rgba(15, 23, 42, 0.80);
+    background: rgba(13, 20, 36, 0.88);
     border-color: rgba(51, 65, 85, 0.72);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
 }
 
 /* 全局标签胶囊：暗色模式下自动提亮深色标签文字对比度 */
@@ -192,10 +214,17 @@ html.dark .el-input__inner {
 
 html.dark .el-dialog,
 html.dark .el-message-box,
-html.dark .el-dropdown-menu {
+html.dark .el-dropdown-menu,
+html.dark .el-popover.el-popper,
+html.dark .el-popper.is-light {
     background-color: #0F172A !important;
     border-color: #334155 !important;
     color: #F1F5F9 !important;
+}
+
+html.dark .el-popper.is-light .el-popper__arrow::before {
+    background: #0F172A !important;
+    border-color: #334155 !important;
 }
 
 html.dark .el-dialog__title,
