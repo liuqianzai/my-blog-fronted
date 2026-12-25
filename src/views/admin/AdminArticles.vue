@@ -21,13 +21,13 @@
     </div>
 
     <!-- 顶部操作栏 -->
-    <div class="flex items-center justify-between mb-4">
-      <h1 class="text-xl font-bold text-gray-800 dark:text-gray-100">文章管理</h1>
-      <div class="flex gap-2">
+    <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+      <h1 class="text-xl font-bold text-slate-800 dark:text-slate-100">文章管理</h1>
+      <div class="flex flex-wrap gap-2">
         <button
           type="button"
           @click="openBatchRestoreModal"
-          class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-700 transition flex items-center gap-1.5 shadow-sm font-medium"
+          class="bg-purple-600 text-white px-3.5 py-2 rounded-xl text-sm hover:bg-purple-700 transition flex items-center gap-1.5 shadow-sm font-medium"
           title="导入之前导出的 ZIP 留档压缩包，一键批量恢复文章、正文图片及各类附件"
         >
           <el-icon><FolderChecked /></el-icon>
@@ -36,21 +36,21 @@
         <button
           type="button"
           @click="openBatchImportModal"
-          class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-sm font-medium"
+          class="bg-indigo-600 text-white px-3.5 py-2 rounded-xl text-sm hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-sm font-medium"
         >
           <el-icon><UploadFilled /></el-icon>
           <span>批量导入</span>
         </button>
         <router-link
           to="/admin/articles/create?import=md"
-          class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition flex items-center gap-1.5 shadow-sm font-medium"
+          class="bg-emerald-600 text-white px-3.5 py-2 rounded-xl text-sm hover:bg-emerald-700 transition flex items-center gap-1.5 shadow-sm font-medium no-underline"
         >
           <el-icon><Document /></el-icon>
           <span>单篇导入</span>
         </router-link>
         <router-link
           to="/admin/articles/create"
-          class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition shadow-sm font-medium"
+          class="bg-primary text-white px-4 py-2 rounded-xl text-sm hover:bg-primary-dark transition shadow-sm font-medium no-underline"
         >
           新建文章
         </router-link>
@@ -58,16 +58,16 @@
     </div>
 
     <!-- 筛选搜索栏 -->
-    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 mb-4 flex flex-wrap gap-3">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-4 mb-4 flex flex-wrap gap-3 shadow-xs">
       <input
         v-model="keyword"
         placeholder="搜索文章标题..."
-        class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg px-3 py-2 text-sm flex-1 min-w-[200px] focus:outline-none focus:ring-2 focus:ring-primary/40"
+        class="admin-control px-3 py-2 text-sm flex-1 min-w-[200px]"
         @input="onSearch"
       />
       <select
         v-model="categoryFilter"
-        class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+        class="admin-control px-3 py-2 text-sm"
         @change="onCategoryFilterChange"
       >
         <option value="">全部分类</option>
@@ -75,7 +75,7 @@
       </select>
       <select
         v-model="statusFilter"
-        class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+        class="admin-control px-3 py-2 text-sm"
         @change="onStatusFilterChange"
       >
         <option value="">全部状态</option>
@@ -120,10 +120,10 @@
     </div>
 
     <!-- 文章表格 -->
-    <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-x-auto">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 overflow-x-auto shadow-xs">
       <table class="w-full text-sm">
         <thead>
-          <tr class="border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-400">
+          <tr class="border-b border-gray-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/60 text-left text-slate-600 dark:text-slate-400">
             <th class="px-3 py-3 w-10 text-center">
               <input
                 type="checkbox"
@@ -207,12 +207,8 @@
                     <span
                       v-for="t in row.tags"
                       :key="t.id"
-                      class="inline-block rounded px-2 py-0.5 text-xs font-medium border transition"
-                      :style="{
-                        color: t.color || 'var(--text-sub, #6b7280)',
-                        backgroundColor: (t.color || '#6b7280') + '15',
-                        borderColor: (t.color || '#6b7280') + '40'
-                      }"
+                      class="tag-pill inline-block rounded-full px-2.5 py-0.5 text-xs font-medium transition"
+                      :style="{ '--tag-color': t.color || '#2B5BB8' }"
                     >
                       {{ t.name }}
                     </span>
@@ -325,17 +321,17 @@
                 </template>
               </el-popover>
             </td>
-            <td class="px-4 py-3 text-gray-500 dark:text-gray-400">{{ row.viewCount }}</td>
+            <td class="px-4 py-3 text-slate-500 dark:text-slate-400 num-tabular">{{ row.viewCount }}</td>
             <td class="px-4 py-3">
-              <span class="px-2 py-0.5 rounded text-xs font-medium" :class="row.status ? 'bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800/50' : 'bg-gray-200 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-700/50'">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium" :class="row.status ? 'bg-green-100 dark:bg-green-950/60 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800/50' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700/50'">
                 {{ row.status ? '已发布' : '草稿' }}
               </span>
             </td>
-            <td class="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs">{{ row.createTime }}</td>
+            <td class="px-4 py-3 text-slate-500 dark:text-slate-400 text-xs num-tabular">{{ row.createTime }}</td>
             <td class="px-4 py-3 whitespace-nowrap">
               <div class="flex gap-2 whitespace-nowrap items-center">
                 <router-link :to="`/article/${row.id}`" class="text-emerald-600 dark:text-emerald-400 hover:underline text-xs">查看</router-link>
-                <router-link :to="`/admin/articles/${row.id}/edit`" class="text-blue-600 dark:text-blue-400 hover:underline text-xs">编辑</router-link>
+                <router-link :to="`/admin/articles/${row.id}/edit`" class="text-primary hover:underline text-xs">编辑</router-link>
                 <router-link
                   v-if="hasUnresolvedLocalImages(row.content)"
                   :to="`/admin/articles/${row.id}/edit?supplement=img`"
@@ -423,7 +419,7 @@
             </div>
             <select
               v-model="defaultCategoryId"
-              class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 min-w-[140px]"
+              class="admin-control px-3 py-1.5 text-xs min-w-[140px]"
             >
               <option :value="undefined">不设默认分类</option>
               <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
@@ -763,7 +759,7 @@
           </div>
           <select
             v-model="targetBatchCategoryId"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm"
           >
             <option :value="null">设置为未分类（清空分类）</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
@@ -796,7 +792,7 @@
           <input
             v-model="quickCatForm.name"
             placeholder="例如: 前端工程化"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm"
             @keyup.enter="handleQuickCategorySubmit"
           />
         </div>
@@ -816,7 +812,7 @@
           <input
             v-model="quickCatForm.slug"
             placeholder="例如: frontend-engineering"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm font-mono"
             @keyup.enter="handleQuickCategorySubmit"
           />
         </div>
@@ -827,7 +823,7 @@
           <input
             v-model="quickCatForm.description"
             placeholder="简短描述（选填）"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm"
             @keyup.enter="handleQuickCategorySubmit"
           />
         </div>

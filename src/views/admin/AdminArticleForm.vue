@@ -20,27 +20,27 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between mb-4 border-b border-gray-200 dark:border-gray-800 pb-3">
+    <div class="flex items-center justify-between flex-wrap gap-3 mb-4 border-b border-gray-200/80 dark:border-slate-800 pb-3">
       <div class="flex items-center gap-3">
-        <h1 class="text-xl font-bold text-gray-800 dark:text-gray-100">{{ isEdit ? '编辑文章' : '新建文章' }}</h1>
+        <h1 class="text-xl font-bold text-slate-800 dark:text-slate-100">{{ isEdit ? '编辑文章' : '新建文章' }}</h1>
         <router-link
           v-if="previewArticleId"
           :to="{ path: `/article/${previewArticleId}`, query: { preview: '1' } }"
-          class="text-xs text-primary hover:underline flex items-center gap-1 font-medium bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800/50 transition"
+          class="text-xs text-primary hover:underline flex items-center gap-1 font-medium bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800/50 transition no-underline"
           title="查看前台文章详情"
         >
           <span>查看前台</span>
         </router-link>
       </div>
-      <div class="flex gap-2">
-        <button v-if="isEdit" type="button" @click="exportCurrentMd" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-emerald-700 transition flex items-center gap-1 shadow-sm">
+      <div class="flex flex-wrap gap-2">
+        <button v-if="isEdit" type="button" @click="exportCurrentMd" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-emerald-700 transition flex items-center gap-1 shadow-sm font-medium">
           导出为Markdown
         </button>
         <button
           v-if="unresolvedImagesCount > 0"
           type="button"
           @click="openImageSupplementModal"
-          class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-1.5 shadow-sm font-medium"
+          class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-sm transition flex items-center gap-1.5 shadow-sm font-medium"
           title="检测并一键转存正文中的本地图片"
         >
           <el-icon><Picture /></el-icon>
@@ -51,7 +51,7 @@
           @click="triggerMdSelect"
           @dragover.prevent
           @drop.prevent="handleButtonMdDrop"
-          class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition flex items-center gap-1.5 shadow-sm"
+          class="bg-green-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-green-700 transition flex items-center gap-1.5 shadow-sm font-medium"
           title="点击选择文件或直接拖拽 .md 或 .zip 文件到此处"
         >
           <el-icon><UploadFilled /></el-icon>
@@ -69,37 +69,37 @@
 
     <form @submit.prevent="handleSubmit" class="space-y-4">
       <div>
-        <label class="text-sm font-medium text-gray-700 dark:text-gray-300">标题 *</label>
-        <input v-model="form.title" required class="w-full mt-1 px-4 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
+        <label class="text-sm font-medium text-slate-700 dark:text-slate-300">标题 *</label>
+        <input v-model="form.title" required class="admin-control w-full mt-1 px-4 py-2 text-sm" />
       </div>
 
       <div>
-        <label class="text-sm font-medium text-gray-700 dark:text-gray-300">摘要</label>
+        <label class="text-sm font-medium text-slate-700 dark:text-slate-300">摘要</label>
         <textarea
           v-model="form.summary"
           rows="2"
-          class="w-full mt-1 px-4 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-lg text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/40"
+          class="admin-control w-full mt-1 px-4 py-2 text-sm resize-none"
           placeholder="可在此输入或拖入文本/摘要"
           @drop="handleSummaryDrop"
         ></textarea>
       </div>
 
       <div>
-        <label class="text-sm font-medium text-gray-700 dark:text-gray-300">封面图</label>
+        <label class="text-sm font-medium text-slate-700 dark:text-slate-300">封面图</label>
         <CoverUpload v-model="form.cover" />
       </div>
 
       <div>
         <div class="mb-1">
-          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">正文 *</label>
+          <label class="text-sm font-medium text-slate-700 dark:text-slate-300">正文 *</label>
         </div>
         <MarkdownEditor v-model="form.content" @drop-md-file="processDroppedMdFile" />
       </div>
 
-      <div class="flex gap-4">
-        <div class="flex-1">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
           <div class="flex items-center justify-between">
-            <label class="text-sm font-medium text-gray-700 dark:text-gray-300">分类</label>
+            <label class="text-sm font-medium text-slate-700 dark:text-slate-300">分类</label>
             <button
               type="button"
               @click="openQuickCatDialog"
@@ -109,46 +109,36 @@
               快捷新建分类
             </button>
           </div>
-          <select v-model="form.categoryId" class="w-full mt-1 px-4 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40">
+          <select v-model="form.categoryId" class="admin-control w-full mt-1 px-4 py-2 text-sm">
             <option :value="undefined">无分类</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
           </select>
         </div>
 
-        <div class="flex-1">
-          <label class="text-sm font-medium text-gray-700 dark:text-gray-300">文章标签</label>
+        <div>
+          <label class="text-sm font-medium text-slate-700 dark:text-slate-300">文章标签</label>
           <div class="mt-2 flex flex-wrap gap-2">
             <label
               v-for="tag in tags"
               :key="tag.id"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border transition-all duration-150 select-none active:scale-95"
-              :style="form.tagIds.includes(tag.id)
-                ? {
-                    color: tag.color || '#315fbd',
-                    backgroundColor: (tag.color || '#315fbd') + '1c',
-                    borderColor: (tag.color || '#315fbd') + '60',
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.06)'
-                  }
-                : {
-                    color: 'var(--text-sub, #6b7280)',
-                    backgroundColor: 'transparent',
-                    borderColor: 'rgba(156, 163, 175, 0.4)'
-                  }"
+              class="tag-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-all duration-150 select-none active:scale-95"
+              :class="{ 'is-selected': form.tagIds.includes(tag.id) }"
+              :style="{ '--tag-color': tag.color || '#2B5BB8' }"
             >
               <input type="checkbox" :value="tag.id" v-model="form.tagIds" class="hidden" />
               <span
                 class="w-2 h-2 rounded-full transition-transform"
-                :style="{ backgroundColor: tag.color || '#315fbd' }"
+                :style="{ backgroundColor: form.tagIds.includes(tag.id) ? '#ffffff' : (tag.color || '#2B5BB8') }"
               ></span>
               <span>{{ tag.name }}</span>
             </label>
-            <span v-if="!tags.length" class="text-xs text-gray-400">暂无标签，请先前往“标签管理”创建</span>
+            <span v-if="!tags.length" class="text-xs text-slate-400">暂无标签，请先前往“标签管理”创建</span>
           </div>
         </div>
       </div>
 
       <!-- 附件管理卡片（支持批量上传与并发队列控制） -->
-      <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 mt-4 space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 mt-4 space-y-4 shadow-xs">
         <div class="flex justify-between items-center border-b border-gray-200 dark:border-gray-800 pb-2">
           <div>
             <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
@@ -507,7 +497,7 @@
           <input
             v-model="quickCatForm.name"
             placeholder="例如: Vue3 深入, 算法精析"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm"
             @blur="handleQuickCatNameBlur"
             @keyup.enter="handleQuickCreateCatSubmit"
           />
@@ -528,7 +518,7 @@
           <input
             v-model="quickCatForm.slug"
             placeholder="例如: vue3-deep"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm font-mono"
             @keyup.enter="handleQuickCreateCatSubmit"
           />
         </div>
@@ -539,7 +529,7 @@
           <input
             v-model="quickCatForm.description"
             placeholder="简短描述（选填）"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            class="admin-control w-full px-3 py-2 text-sm"
             @keyup.enter="handleQuickCreateCatSubmit"
           />
         </div>

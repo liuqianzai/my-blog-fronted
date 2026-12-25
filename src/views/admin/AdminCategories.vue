@@ -31,22 +31,22 @@
     </div>
 
     <!-- 添加分类卡片 -->
-    <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 shadow-sm space-y-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 shadow-xs space-y-4">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-primary"></span>
-        <h2 class="text-sm font-bold text-gray-800 dark:text-gray-200">新建分类</h2>
+        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">新建分类</h2>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
         <!-- 分类名称 (必填) -->
         <div class="md:col-span-3">
-          <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             分类名称 <span class="text-red-500">*</span>
           </label>
           <input
             v-model="newForm.name"
             placeholder="例如: 后端开发, 读书笔记"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm"
             @keyup.enter="handleCreate"
             @blur="handleNameBlur"
           />
@@ -55,7 +55,7 @@
         <!-- URL 别名 Slug -->
         <div class="md:col-span-3">
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-medium text-gray-600 dark:text-gray-400">
+            <label class="block text-xs font-medium text-slate-600 dark:text-slate-400">
               URL 别名 (Slug)
             </label>
             <button
@@ -70,34 +70,34 @@
           <input
             v-model="newForm.slug"
             placeholder="例如: backend, reading"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-xl px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm font-mono"
             @keyup.enter="handleCreate"
           />
         </div>
 
         <!-- 分类描述 -->
         <div class="md:col-span-3">
-          <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             分类描述
           </label>
           <input
             v-model="newForm.description"
             placeholder="简短描述（选填）"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm"
             @keyup.enter="handleCreate"
           />
         </div>
 
         <!-- 排序权重 -->
         <div class="md:col-span-1">
-          <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+          <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
             排序
           </label>
           <input
             v-model.number="newForm.sort"
             type="number"
             placeholder="0"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-xl px-2.5 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-2.5 py-2 text-sm text-center num-tabular"
             @keyup.enter="handleCreate"
           />
         </div>
@@ -107,7 +107,7 @@
           <button
             @click="handleCreate"
             :disabled="!newForm.name.trim() || isCreating"
-            class="w-full bg-primary disabled:opacity-50 text-white py-2 rounded-xl text-sm font-medium hover:opacity-90 active:scale-95 transition shadow-sm flex items-center justify-center gap-1"
+            class="w-full bg-primary hover:bg-primary-dark disabled:opacity-50 text-white py-2 rounded-xl text-sm font-medium active:scale-95 transition shadow-sm flex items-center justify-center gap-1"
           >
             <el-icon v-if="isCreating" class="animate-spin"><RefreshRight /></el-icon>
             <span>添加分类</span>
@@ -117,14 +117,14 @@
     </div>
 
     <!-- 检索与分类列表卡片 -->
-    <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 overflow-hidden shadow-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 overflow-hidden shadow-xs">
       <!-- 搜索筛选与操作提示栏 -->
-      <div class="p-4 border-b border-gray-100 dark:border-gray-800/80 flex items-center justify-between gap-3 flex-wrap">
+      <div class="p-4 border-b border-gray-100 dark:border-slate-800/80 flex items-center justify-between gap-3 flex-wrap">
         <div class="relative flex-1 max-w-xs">
           <input
             v-model="searchKeyword"
             placeholder="搜索分类名称或别名..."
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl pl-3 pr-8 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full pl-3 pr-10 py-1.5 text-xs"
           />
           <button
             v-if="searchKeyword"
@@ -494,7 +494,7 @@
           <input
             v-model="editForm.name"
             placeholder="请输入分类名称"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm"
           />
         </div>
 
@@ -515,7 +515,7 @@
           <input
             v-model="editForm.slug"
             placeholder="例如: backend, tech-notes"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm font-mono"
           />
           <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
             用于前台友好 URL 路由访问（如 /categories/tech-notes），建议使用英文字母、数字和连字符。
@@ -531,7 +531,7 @@
             v-model.number="editForm.sort"
             type="number"
             placeholder="0"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm num-tabular"
           />
           <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
             数值越小越靠前（例如 0 为最高优先级或按序排列）。
@@ -547,7 +547,7 @@
             v-model="editForm.description"
             rows="3"
             placeholder="简短描述该分类下收录的主要内容..."
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 rounded-xl px-3.5 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm resize-none"
           ></textarea>
         </div>
       </div>
@@ -580,7 +580,7 @@
           </label>
           <select
             v-model="mergeSourceId"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm"
           >
             <option :value="undefined" disabled>请选择源分类</option>
             <option
@@ -601,7 +601,7 @@
           </label>
           <select
             v-model="mergeTargetId"
-            class="w-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            class="admin-control w-full px-3.5 py-2 text-sm"
           >
             <option :value="undefined" disabled>请选择目标分类</option>
             <option

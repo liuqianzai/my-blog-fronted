@@ -11,10 +11,10 @@
     </div>
 
     <!-- 添加标签卡片 -->
-    <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 p-5 shadow-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 p-5 shadow-xs">
       <div class="flex items-center gap-2 mb-4">
         <span class="w-2 h-2 rounded-full bg-primary"></span>
-        <h2 class="text-sm font-bold text-gray-800 dark:text-gray-200">新建标签</h2>
+        <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">新建标签</h2>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
@@ -22,7 +22,7 @@
         <input
           v-model="newForm.name"
           placeholder="标签名称 (如: Vue3, 算法)"
-          class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 rounded-xl px-3.5 py-2 text-sm w-48 focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+          class="admin-control px-3.5 py-2 text-sm w-48"
         />
 
         <!-- 可视化选色板 (Element Plus ColorPicker) -->
@@ -34,8 +34,8 @@
           />
           <input
             v-model="newForm.color"
-            placeholder="#315fbd"
-            class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-xl px-2.5 py-2 text-xs font-mono w-24 text-center focus:outline-none focus:ring-2 focus:ring-primary/40 transition"
+            placeholder="#2B5BB8"
+            class="admin-control px-2.5 py-2 text-xs font-mono w-24 text-center"
           />
         </div>
 
@@ -43,22 +43,18 @@
         <button
           type="button"
           @click="randomizeNewColor"
-          class="inline-flex items-center px-3 py-2 rounded-xl text-xs font-medium border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 active:scale-95 transition"
+          class="inline-flex items-center px-3 py-2 rounded-xl text-xs font-medium border border-gray-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition"
           title="选择困难症？点击一键随机一个精选清新色"
         >
           <span>随机颜色</span>
         </button>
 
         <!-- 实时前台胶囊预览效果 -->
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
-          <span class="text-xs text-gray-400">前台效果：</span>
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-gray-100 dark:border-slate-800">
+          <span class="text-xs text-slate-400">前台效果：</span>
           <span
-            class="px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200 shadow-sm"
-            :style="{
-              color: newForm.color || '#315fbd',
-              backgroundColor: (newForm.color || '#315fbd') + '18',
-              border: `1px solid ${(newForm.color || '#315fbd')}40`
-            }"
+            class="tag-pill px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200"
+            :style="{ '--tag-color': newForm.color || '#2B5BB8' }"
           >
             {{ newForm.name.trim() || '示例标签' }}
           </span>
@@ -68,7 +64,7 @@
         <button
           @click="handleCreate"
           :disabled="!newForm.name.trim()"
-          class="ml-auto bg-primary disabled:opacity-50 text-white px-5 py-2 rounded-xl text-sm font-medium hover:opacity-90 active:scale-95 transition shadow-sm"
+          class="ml-auto bg-primary hover:bg-primary-dark disabled:opacity-50 text-white px-5 py-2 rounded-xl text-sm font-medium active:scale-95 transition shadow-sm"
         >
           创建标签
         </button>
@@ -93,10 +89,10 @@
     </div>
 
     <!-- 标签列表表格卡片 -->
-    <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 overflow-x-auto shadow-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200/80 dark:border-slate-800 overflow-x-auto shadow-xs">
       <table class="w-full text-sm">
         <thead>
-          <tr class="border-b border-gray-200 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-400">
+          <tr class="border-b border-gray-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/60 text-left text-slate-600 dark:text-slate-400">
             <th class="px-5 py-3.5 font-medium">前台胶囊预览</th>
             <th class="px-5 py-3.5 font-medium">标签名称</th>
             <th class="px-5 py-3.5 font-medium">色彩取色 / 调色盘</th>
@@ -107,19 +103,15 @@
           <tr
             v-for="item in list"
             :key="item.id"
-            class="border-b border-gray-100 dark:border-gray-800/70 hover:bg-gray-50/60 dark:hover:bg-gray-800/30 transition"
+            class="border-b border-gray-100 dark:border-slate-800/70 hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition"
           >
             <!-- 处于编辑模式 -->
             <template v-if="editingId === item.id">
               <!-- 胶囊预览 (实时联动) -->
               <td class="px-5 py-3">
                 <span
-                  class="px-3 py-1 rounded-full text-xs font-semibold shadow-sm inline-block"
-                  :style="{
-                    color: editForm.color || '#315fbd',
-                    backgroundColor: (editForm.color || '#315fbd') + '18',
-                    border: `1px solid ${(editForm.color || '#315fbd')}40`
-                  }"
+                  class="tag-pill px-3 py-1 rounded-full text-xs font-semibold inline-block"
+                  :style="{ '--tag-color': editForm.color || '#2B5BB8' }"
                 >
                   {{ editForm.name.trim() || '预览' }}
                 </span>
@@ -129,7 +121,7 @@
               <td class="px-5 py-3">
                 <input
                   v-model="editForm.name"
-                  class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-xl px-3 py-1.5 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  class="admin-control px-3 py-1.5 text-sm w-44"
                 />
               </td>
 
@@ -143,7 +135,7 @@
                   />
                   <input
                     v-model="editForm.color"
-                    class="border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 rounded-lg px-2 py-1 text-xs font-mono w-20 text-center"
+                    class="admin-control px-2 py-1 text-xs font-mono w-20 text-center"
                   />
                   <button
                     type="button"
@@ -180,12 +172,8 @@
               <!-- 胶囊预览 -->
               <td class="px-5 py-3.5">
                 <span
-                  class="px-3 py-1 rounded-full text-xs font-semibold shadow-sm inline-block"
-                  :style="{
-                    color: item.color || '#315fbd',
-                    backgroundColor: (item.color || '#315fbd') + '18',
-                    border: `1px solid ${(item.color || '#315fbd')}40`
-                  }"
+                  class="tag-pill px-3 py-1 rounded-full text-xs font-semibold inline-block"
+                  :style="{ '--tag-color': item.color || '#2B5BB8' }"
                 >
                   {{ item.name }}
                 </span>
@@ -249,7 +237,7 @@ import { ElMessageBox } from 'element-plus/es/components/message-box/index'
 
 // 精选高颜值调色池（莫兰迪/马卡龙/科技感，专为胶囊徽章设计）
 const PRESET_COLORS = [
-  '#315fbd', // 品牌科技蓝
+  '#2B5BB8', // 品牌科技蓝
   '#2563eb', // 皇家高光蓝
   '#0284c7', // 蔚蓝海空
   '#0d9488', // 墨青碧水
@@ -271,8 +259,8 @@ const PRESET_COLORS = [
 
 const list = ref<Tag[]>([])
 const editingId = ref<number | null>(null)
-const editForm = ref({ name: '', color: '#315fbd' })
-const newForm = ref({ name: '', color: '#315fbd' })
+const editForm = ref({ name: '', color: '#2B5BB8' })
+const newForm = ref({ name: '', color: '#2B5BB8' })
 
 onMounted(() => fetchList())
 
